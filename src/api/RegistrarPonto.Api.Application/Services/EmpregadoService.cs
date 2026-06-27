@@ -34,9 +34,9 @@ public sealed class EmpregadoService : IEmpregadoService
     {
         var idNormalizado = IdentificadorNormalizer.Normalizar(id);
         var nomeNormalizado = NormalizarNome(nome);
-        var cpfNormalizado = NormalizarCpf(cpf);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
         var pisPasepNormalizado = NormalizarPisPasep(pisPasep);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
         var deviceIdNormalizado = NormalizarDeviceId(deviceId);
         var cercaVirtualNormalizada = NormalizarCercaVirtual(cercaVirtual);
 
@@ -122,8 +122,8 @@ public sealed class EmpregadoService : IEmpregadoService
         Func<string, string, Guid, string> gerarToken,
         CancellationToken cancellationToken = default)
     {
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
         var deviceIdNormalizado = NormalizarDeviceId(deviceId);
 
         var empregado = await _empregadoRepository.ObterAtivoPorCredenciaisAsync(
@@ -146,7 +146,7 @@ public sealed class EmpregadoService : IEmpregadoService
         string cnpj,
         CancellationToken cancellationToken = default)
     {
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
         var empregados = await _empregadoRepository.ListarAtivosPorCnpjAsync(cnpjNormalizado, cancellationToken);
 
         return empregados
@@ -164,8 +164,8 @@ public sealed class EmpregadoService : IEmpregadoService
         string cpf,
         CancellationToken cancellationToken = default)
     {
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
@@ -210,28 +210,6 @@ public sealed class EmpregadoService : IEmpregadoService
         }
 
         return cercaVirtual;
-    }
-
-    private static string NormalizarCpf(string cpf)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cpf);
-        if (digitos.Length != 11)
-        {
-            throw new DomainException("CPF inválido.");
-        }
-
-        return digitos;
-    }
-
-    private static string NormalizarCnpj(string cnpj)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cnpj);
-        if (digitos.Length != 14)
-        {
-            throw new DomainException("CNPJ inválido.");
-        }
-
-        return digitos;
     }
 
     private static Guid NormalizarDeviceId(string deviceId)

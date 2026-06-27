@@ -19,7 +19,12 @@ public static class IntervaloMarcacaoValidator
             .Where(m => m.Id != marcacaoIdIgnorar && m.DataMarcacao.Date == dataNovaMarcacao.Date)
             .MaxBy(m => m.DataMarcacao);
 
-        if (ultimaMarcacao is null)
+        Validar(dataNovaMarcacao, ultimaMarcacao);
+    }
+
+    public static void Validar(DateTime dataNovaMarcacao, Marcacao? ultimaMarcacao)
+    {
+        if (ultimaMarcacao is null || ultimaMarcacao.DataMarcacao.Date != dataNovaMarcacao.Date)
         {
             return;
         }

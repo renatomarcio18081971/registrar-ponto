@@ -28,8 +28,8 @@ public sealed class MarcacaoService : IMarcacaoService
         string cnpj,
         CancellationToken cancellationToken = default)
     {
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
@@ -54,8 +54,8 @@ public sealed class MarcacaoService : IMarcacaoService
         CancellationToken cancellationToken = default)
     {
         var dados = request.DadosMarcacao;
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
@@ -184,28 +184,6 @@ public sealed class MarcacaoService : IMarcacaoService
         return marcacao is null
             ? string.Empty
             : marcacao.DataMarcacao.ToString("HH:mm", CultureInfo.InvariantCulture);
-    }
-
-    private static string NormalizarCpf(string cpf)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cpf);
-        if (digitos.Length != 11)
-        {
-            throw new DomainException("CPF inválido.");
-        }
-
-        return digitos;
-    }
-
-    private static string NormalizarCnpj(string cnpj)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cnpj);
-        if (digitos.Length != 14)
-        {
-            throw new DomainException("CNPJ inválido.");
-        }
-
-        return digitos;
     }
 }
 

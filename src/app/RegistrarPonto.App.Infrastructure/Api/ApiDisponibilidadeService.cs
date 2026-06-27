@@ -23,11 +23,7 @@ public sealed class ApiDisponibilidadeService : IApiDisponibilidadeService
         _httpClient = httpClient;
         _conectividadeService = conectividadeService;
 
-        var baseUrl = string.IsNullOrWhiteSpace(apiOptions.Value.BaseUrl)
-            ? ApiUrlResolver.ObterBaseUrlPadrao()
-            : apiOptions.Value.BaseUrl;
-
-        _httpClient.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+        ApiHttpClientConfigurator.ConfigurarBaseAddress(_httpClient, apiOptions);
         _httpClient.Timeout = TimeoutVerificacao;
     }
 
