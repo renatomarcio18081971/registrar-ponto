@@ -36,6 +36,7 @@ public static class InfrastructureServiceExtensions
 
         services.AddHttpClient<IAutenticacaoService, ApiAutenticacaoService>();
         services.AddHttpClient<IPontoRegistroService, ApiPontoRegistroService>();
+        services.AddHttpClient<IApiDisponibilidadeService, ApiDisponibilidadeService>();
 
         return services;
     }

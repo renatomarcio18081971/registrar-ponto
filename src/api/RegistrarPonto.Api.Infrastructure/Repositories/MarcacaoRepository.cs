@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using Dapper;
 using MySqlConnector;
+using RegistrarPonto.Api.Application.Helpers;
 using RegistrarPonto.Api.Application.Interfaces;
 using RegistrarPonto.Api.Domain.Entities;
 using RegistrarPonto.Api.Domain.Enums;
@@ -94,7 +95,7 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
                 (id, empregado_id, tipo, data_marcacao, latitude, longitude, observacao,
                  data_inclusao, data_exclusao, flag_exclusao)
             VALUES
-                (@Id, @EmpregadoId, @Tipo, NOW(), @Latitude, @Longitude, @Observacao,
+                (@Id, @EmpregadoId, @Tipo, COALESCE(@DataMarcacao, NOW()), @Latitude, @Longitude, @Observacao,
                  NOW(), NULL, 0);
             """;
 
@@ -108,6 +109,9 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
                         Id = marcacao.Id.ToString(),
                         EmpregadoId = marcacao.EmpregadoId.ToString(),
                         Tipo = (int)marcacao.Tipo,
+                        DataMarcacao = marcacao.DataMarcacao == default
+                            ? null
+                            : MarcacaoDataMarcacaoHelper.Normalizar(marcacao.DataMarcacao),
                         marcacao.Latitude,
                         marcacao.Longitude,
                         marcacao.Observacao
@@ -133,7 +137,6 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
 
         marcacao.Nsr = registroInserido.Nsr;
         marcacao.DataMarcacao = registroInserido.DataMarcacao;
-        marcacao.DataInclusao = marcacao.DataMarcacao;
         return marcacao;
     }
 

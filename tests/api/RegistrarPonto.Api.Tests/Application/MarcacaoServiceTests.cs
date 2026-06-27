@@ -42,7 +42,31 @@ public sealed class MarcacaoServiceTests
     }
 
     [Fact]
-    public async Task RegistrarAsync_persiste_marcacao_com_id_do_app()
+    public async Task RegistrarAsync_persiste_marcacao_com_data_informada_pelo_app()
+    {
+        var empregadoId = Guid.NewGuid();
+        var dataMarcacao = new DateTime(2026, 6, 23, 10, 0, 0, DateTimeKind.Unspecified);
+
+        var empregadoRepository = new FakeEmpregadoRepository(new Empregado
+        {
+            Id = empregadoId,
+            Cpf = Cpf,
+            CnpjEmpregador = Cnpj
+        });
+        var marcacaoRepository = new FakeMarcacaoRepository(DateTime.UtcNow);
+        var service = new MarcacaoService(empregadoRepository, marcacaoRepository);
+
+        var resposta = await service.RegistrarAsync(CriarRequest(MarcacaoId, dataMarcacao), Cpf, Cnpj);
+
+        Assert.Equal(MarcacaoId, resposta.MarcacaoId);
+        Assert.Single(marcacaoRepository.Marcacoes);
+        Assert.Equal(MarcacaoId, marcacaoRepository.Marcacoes[0].Id);
+        Assert.Equal(dataMarcacao, resposta.DataMarcacao);
+        Assert.Equal(dataMarcacao, marcacaoRepository.Marcacoes[0].DataMarcacao);
+    }
+
+    [Fact]
+    public async Task RegistrarAsync_usa_data_do_servidor_quando_data_nao_for_informada()
     {
         var empregadoId = Guid.NewGuid();
         var dataServidor = new DateTime(2026, 6, 23, 9, 15, 0, DateTimeKind.Utc);
@@ -59,8 +83,6 @@ public sealed class MarcacaoServiceTests
         var resposta = await service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj);
 
         Assert.Equal(MarcacaoId, resposta.MarcacaoId);
-        Assert.Single(marcacaoRepository.Marcacoes);
-        Assert.Equal(MarcacaoId, marcacaoRepository.Marcacoes[0].Id);
         Assert.Equal(dataServidor, resposta.DataMarcacao);
     }
 
@@ -132,10 +154,11 @@ public sealed class MarcacaoServiceTests
             () => service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj));
     }
 
-    private static RegistrarMarcacaoRequest CriarRequest(Guid id) => new()
+    private static RegistrarMarcacaoRequest CriarRequest(Guid id, DateTime? dataMarcacao = null) => new()
     {
         Id = id,
         TipoMarcacao = TipoMarcacao.Entrada,
+        DataMarcacao = dataMarcacao,
         DadosMarcacao = new DadosMarcacaoDto
         {
             Latitude = -23.5,
@@ -243,7 +266,7 @@ public sealed class MarcacaoServiceTests
             Marcacao marcacao,
             CancellationToken cancellationToken = default)
         {
-            marcacao.DataMarcacao = _dataServidor;
+            marcacao.DataMarcacao = marcacao.DataMarcacao == default ? _dataServidor : marcacao.DataMarcacao;
             marcacao.DataInclusao = _dataServidor;
             Marcacoes.Add(marcacao);
             return Task.FromResult(marcacao);

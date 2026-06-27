@@ -1,3 +1,5 @@
+using RegistrarPonto.Application.Validation;
+
 namespace RegistrarPonto.Application.Exceptions;
 
 /// <summary>
@@ -11,7 +13,7 @@ public sealed class SemConexaoException : Exception
     }
 
     public static SemConexaoException ParaSalvarPerfil() =>
-        new("Conecte-se à internet e tente novamente para salvar suas informações.");
+        PerfilSalvamentoDisponibilidade.CriarExcecaoIndisponivel();
 
     public static SemConexaoException ParaExcluirPerfil() =>
         new("Conecte-se à internet e tente novamente para excluir suas informações.");

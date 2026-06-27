@@ -98,6 +98,13 @@ public sealed class MarcacaoService : IMarcacaoService
             FlagExclusao = false
         };
 
+        if (request.DataMarcacao is { } dataMarcacaoInformada)
+        {
+            var dataMarcacaoNormalizada = MarcacaoDataMarcacaoHelper.Normalizar(dataMarcacaoInformada);
+            ValidarDataMarcacaoInformada(dataMarcacaoNormalizada);
+            marcacao.DataMarcacao = dataMarcacaoNormalizada;
+        }
+
         var registrada = await _marcacaoRepository.InserirComDataServidorAsync(marcacao, cancellationToken);
 
         return new RegistrarMarcacaoResponse
@@ -116,7 +123,33 @@ public sealed class MarcacaoService : IMarcacaoService
         && marcacao.Tipo == request.TipoMarcacao
         && marcacao.Latitude == request.DadosMarcacao.Latitude
         && marcacao.Longitude == request.DadosMarcacao.Longitude
+        && DataMarcacaoCorresponde(marcacao.DataMarcacao, request.DataMarcacao)
         && !marcacao.FlagExclusao;
+
+    private static bool DataMarcacaoCorresponde(DateTime dataExistente, DateTime? dataInformada)
+    {
+        if (dataInformada is null)
+        {
+            return true;
+        }
+
+        return MarcacaoDataMarcacaoHelper.Normalizar(dataExistente)
+            == MarcacaoDataMarcacaoHelper.Normalizar(dataInformada.Value);
+    }
+
+    private static void ValidarDataMarcacaoInformada(DateTime dataMarcacao)
+    {
+        if (dataMarcacao == default)
+        {
+            throw new DomainException("Data/hora da marcação é inválida.");
+        }
+
+        var limiteFuturo = DateTime.Now.AddMinutes(5);
+        if (dataMarcacao > limiteFuturo)
+        {
+            throw new DomainException("Data/hora da marcação não pode estar no futuro.");
+        }
+    }
 
     private static MarcacaoDiaDto CriarMarcacaoDiaDto(IGrouping<DateTime, Marcacao> grupoDia)
     {

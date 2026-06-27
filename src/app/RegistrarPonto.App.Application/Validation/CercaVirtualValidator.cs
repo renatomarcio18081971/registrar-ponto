@@ -16,24 +16,38 @@ public static class CercaVirtualValidator
     private const double RaioTerraMetros = 6_371_000d;
 
     /// <summary>
+    /// Margem numérica para evitar rejeição por imprecisão de ponto flutuante (metros).
+    /// </summary>
+    private const double MargemNumericaMetros = 1d;
+
+    /// <summary>
+    /// Limite superior da margem de imprecisão do GPS aplicada ao raio da cerca.
+    /// </summary>
+    private const double MargemMaximaPrecisaoGpsMetros = 50d;
+
+    /// <summary>
     /// Verifica se o empregado possui cerca virtual ativa (coordenadas e raio configurados).
     /// </summary>
     public static bool CercaConfigurada(Empregado empregado) =>
         empregado.CercaVirtual > 0
-        && (empregado.Latitude != 0 || empregado.Longitude != 0);
+        && CoordenadasValidas(empregado.Latitude, empregado.Longitude);
 
     /// <summary>
     /// Indica se a coordenada informada está dentro do raio da cerca virtual do empregado.
     /// Quando a cerca não está configurada, a validação é considerada aprovada.
     /// </summary>
-    public static bool EstaDentroDaCerca(Empregado empregado, double latitudeAtual, double longitudeAtual)
+    public static bool EstaDentroDaCerca(
+        Empregado empregado,
+        double latitudeAtual,
+        double longitudeAtual,
+        double? precisaoGpsMetros = null)
     {
         if (!CercaConfigurada(empregado))
         {
             return true;
         }
 
-        if (latitudeAtual == 0 && longitudeAtual == 0)
+        if (!CoordenadasValidas(latitudeAtual, longitudeAtual))
         {
             return false;
         }
@@ -44,7 +58,11 @@ public static class CercaVirtualValidator
             latitudeAtual,
             longitudeAtual);
 
-        return distanciaMetros <= empregado.CercaVirtual;
+        var raioPermitidoMetros = empregado.CercaVirtual
+            + ObterMargemPrecisaoGps(precisaoGpsMetros)
+            + MargemNumericaMetros;
+
+        return distanciaMetros <= raioPermitidoMetros;
     }
 
     /// <summary>
@@ -69,7 +87,30 @@ public static class CercaVirtualValidator
         return RaioTerraMetros * c;
     }
 
+    /// <summary>
+    /// Indica se latitude e longitude representam um ponto geográfico válido.
+    /// </summary>
+    public static bool CoordenadasValidas(double latitude, double longitude)
+    {
+        if (double.IsNaN(latitude) || double.IsNaN(longitude)
+            || double.IsInfinity(latitude) || double.IsInfinity(longitude))
+        {
+            return false;
+        }
+
+        if (latitude is < -90 or > 90 || longitude is < -180 or > 180)
+        {
+            return false;
+        }
+
+        return !(Math.Abs(latitude) < double.Epsilon && Math.Abs(longitude) < double.Epsilon);
+    }
+
+    private static double ObterMargemPrecisaoGps(double? precisaoGpsMetros) =>
+        precisaoGpsMetros is > 0
+            ? Math.Min(precisaoGpsMetros.Value, MargemMaximaPrecisaoGpsMetros)
+            : 0;
+
     private static double GrausParaRadianos(double graus) =>
         graus * Math.PI / 180d;
 }
-
