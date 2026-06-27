@@ -1,0 +1,113 @@
+# Build results
+bin/
+obj/
+out/
+
+# Cache local de pacotes NuGet (não versionar)
+.nuget-packages/
+
+# Artefatos de build / APK
+artifacts/
+
+# Assinatura Android (nunca versionar)
+assinatura/
+
+# Temporários locais
+.tmp/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+
+# Visual Studio
+.vs/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+*.nuget.props
+*.nuget.targets
+
+# Logs
+*.log
+
+# Test results
+TestResult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# Resharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# DotCover
+*.dotCover
+
+# Backup & reports
+*.bak
+*.swp
+*.tmp
+*.tmp.*
+*.temp
+*.err
+*.orig
+
+# Publish
+publish/
+dist/
+
+# Configurações sensíveis
+launchSettings.json
+appsettings.json
+appsettings.*.json
+
+# MAUI specific
+# Plataformas geram arquivos temporários que não precisam ir para o git
+*.apk
+*.aab
+*.ipa
+*.app
+*.xcworkspace/
+*.xcuserdata/
+*.xcodeproj/
+*.xcodeproj/*
+*.xcuserstate
+*.xcuserdatad/
+*.xcsettings
+*.xcconfig
+*.xcshareddata/
+*.xcshareddata/*
+*.xcshareddata/WorkspaceSettings.xcsettings
+
+# Android
+*.keystore
+*.jks
+*.gradle/
+.gradle/
+local.properties
+
+# iOS
+Pods/
+DerivedData/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+project.xcworkspace/
+
+# Windows
+*.pfx
+*.cer
+*.snk
+
+# Outros arquivos temporários do MAUI
+*.db
+*.sqlite
+*.DS_Store

@@ -1,0 +1,45 @@
+---
+description: Padrões multiplataforma (.NET MAUI Android, iOS e Windows) do Registrar Ponto
+alwaysApply: true
+---
+
+# Registrar Ponto — Multiplataforma (MAUI)
+
+Alvos principais: **Android** e **iOS** (futuro). Windows é apenas para desenvolvimento local.
+
+## Arquitetura
+
+- Lógica de negócio em **Domain** e **Application** (sem APIs de plataforma).
+- Persistência em **Infrastructure** (SQLite via `sqlite-net-pcl`).
+- UI, permissões de plataforma e caminhos locais em **Presentation**.
+
+## UI e recursos
+
+- Preferir **PNG** (`Resources/Images/*.png`) para ícones de Shell, menus e botões. Evitar SVG em `FlyoutItem.Icon` e flyout.
+- Registrar imagens com `MauiImage` + `Resize`/`BaseSize` no `.csproj`.
+- Usar `Shell` + `FlyoutItem` padrão (evitar `FlyoutContent` customizado salvo necessidade comprovada).
+- Layout responsivo: `Grid`, `CollectionView` com `GridItemsLayout`, `ScrollView`; não usar `BindableLayout` em `Grid` para matrizes.
+- Safe area: `ios:Page.UseSafeArea="true"` e padding com `OnPlatform`/`OnIdiom` no cabeçalho.
+- Cores e estilos em `Resources/Styles/` (ex.: `AppColors.xaml`).
+
+## APIs cross-platform (MAUI Essentials)
+
+- Caminho do banco: `FileSystem.AppDataDirectory` via `IDatabasePathProvider` (implementação em Presentation).
+- Geolocalização: `Geolocation` + `Permissions.LocationWhenInUse` (nunca P/Invoke por plataforma na Application).
+- Navegação: `Shell.GoToAsync` / `INavigationService`.
+
+## Permissões por plataforma
+
+- **Android** (`Platforms/Android/AndroidManifest.xml`): localização, internet.
+- **iOS** (`Platforms/iOS/Info.plist`): `NSLocationWhenInUseUsageDescription`.
+- **Mac Catalyst**: espelhar chaves iOS quando aplicável.
+
+## DI e inicialização
+
+- Registrar repositórios e services no `MauiProgram.cs`.
+- Carregar `App.xaml` antes do `AppShell` (recursos globais); resolver Shell em `CreateWindow`.
+
+## Testes
+
+- Validar alterações de UI em **Android** (prioridade) e, quando possível, iOS/Windows.
+- Não usar APIs exclusivas de Windows (`WinUI`, `Microsoft.UI`) fora de `Platforms/Windows/`.

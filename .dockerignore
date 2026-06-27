@@ -1,0 +1,9 @@
+**/.git
+**/.vs
+**/bin
+**/obj
+**/artifacts
+**/.cursor
+**/node_modules
+**/*.user
+**/*.suo

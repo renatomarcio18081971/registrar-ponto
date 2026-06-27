@@ -1,0 +1,25 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/api/RegistrarPonto.Api/Dockerfile
+    container_name: registrarponto-api
+    restart: unless-stopped
+    ports:
+      - "9080:8080"
+    env_file:
+      - .env.docker
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__DefaultConnection: ${DEFAULT_CONNECTION}
+    volumes:
+      - api_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+volumes:
+  api_logs:
