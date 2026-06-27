@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Net;
 using RegistrarPonto.Application.Abstractions;
 using RegistrarPonto.Application.Exceptions;
 using RegistrarPonto.Application.Models;
@@ -16,11 +15,8 @@ namespace RegistrarPonto.Application.Services;
 public sealed class MarcacaoService(
     IMarcacaoRepository marcacaoRepository,
     IEmpregadoRepository empregadoRepository,
-    IPontoRegistroService pontoRegistroService,
-    IConectividadeService conectividadeService)
+    IPontoRegistroService pontoRegistroService)
 {
-    private static readonly TimeSpan IntervaloMinimoEntreMarcacoes = TimeSpan.FromMinutes(5);
-
     private static readonly HashSet<TipoMarcacao> TiposValidos =
     [
         TipoMarcacao.Entrada,
@@ -47,8 +43,7 @@ public sealed class MarcacaoService(
     }
 
     /// <summary>
-    /// Valida localmente, tenta registrar na API quando online e persiste a marcação.
-    /// Offline grava localmente como pendente de sincronização.
+    /// Valida localmente, persiste a marcação e deixa a sincronização com a API para o serviço dedicado.
     /// </summary>
     public async Task<MarcacaoRegistroResult> RegistrarComSincronizacaoAsync(Marcacao marcacao)
     {
@@ -60,51 +55,18 @@ public sealed class MarcacaoService(
 
         await ValidarMarcacaoAsync(marcacao);
 
-        var empregado = await empregadoRepository.ObterPorIdAsync(marcacao.EmpregadoId)
-            ?? throw new InvalidOperationException("Usuário não encontrado. Cadastre o empregado antes de registrar o ponto.");
-
-        var sincronizadaOnline = false;
-
-        if (!empregado.ModoOfflineExclusivo && conectividadeService.PossuiInternet())
-        {
-            sincronizadaOnline = await TentarRegistrarNaApiAsync(empregado, marcacao);
-        }
-
-        if (!sincronizadaOnline)
-        {
-            marcacao.SincronizadaComApi = false;
-        }
-
+        marcacao.SincronizadaComApi = false;
         await marcacaoRepository.AdicionarAsync(marcacao);
 
         return new MarcacaoRegistroResult
         {
             Marcacao = marcacao,
-            SincronizadaOnline = sincronizadaOnline
+            SincronizadaOnline = false
         };
     }
 
-    private async Task<bool> TentarRegistrarNaApiAsync(Empregado empregado, Marcacao marcacao)
-    {
-        try
-        {
-            var dataServidor = await pontoRegistroService.RegistrarAsync(empregado, marcacao);
-            marcacao.DataMarcacao = dataServidor;
-            marcacao.SincronizadaComApi = true;
-            return true;
-        }
-        catch (ApiIntegrationException)
-        {
-            throw;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            return false;
-        }
-    }
-
     /// <summary>
-    /// Valida localmente, registra na API e persiste a marcação com a data/hora do servidor.
+    /// Valida localmente, registra na API e persiste a marcação com a data/hora original do registro.
     /// </summary>
     public async Task<Marcacao> RegistrarComIntegracaoApiAsync(Marcacao marcacao)
     {
@@ -119,8 +81,7 @@ public sealed class MarcacaoService(
         var empregado = await empregadoRepository.ObterPorIdAsync(marcacao.EmpregadoId)
             ?? throw new InvalidOperationException("Usuário não encontrado. Cadastre o empregado antes de registrar o ponto.");
 
-        var dataServidor = await pontoRegistroService.RegistrarAsync(empregado, marcacao);
-        marcacao.DataMarcacao = dataServidor;
+        await pontoRegistroService.RegistrarAsync(empregado, marcacao);
 
         await marcacaoRepository.AdicionarAsync(marcacao);
         return marcacao;
@@ -263,47 +224,28 @@ public sealed class MarcacaoService(
         var empregado = await empregadoRepository.ObterPorIdAsync(marcacao.EmpregadoId)
             ?? throw new InvalidOperationException("Usuário não encontrado. Cadastre o empregado antes de registrar o ponto.");
 
-        ValidarCercaVirtual(empregado, marcacao.Latitude, marcacao.Longitude);
+        var marcacoes = (await marcacaoRepository.ListarPorEmpregadoAsync(marcacao.EmpregadoId)).ToList();
 
-        await ValidarIntervaloMinimoEntreMarcacoesAsync(marcacao);
+        IntervaloMarcacaoValidator.Validar(marcacao.DataMarcacao, marcacoes, marcacao.Id);
+        ValidarCercaVirtual(empregado, marcacao.Latitude, marcacao.Longitude, marcacao.PrecisaoLocalizacaoMetros);
     }
 
     /// <summary>
     /// Valida se a localização da marcação está dentro da cerca virtual do empregado.
     /// Esta é a primeira regra de negócio aplicada ao registrar o ponto.
     /// </summary>
-    private static void ValidarCercaVirtual(Empregado empregado, double latitudeAtual, double longitudeAtual)
+    private static void ValidarCercaVirtual(
+        Empregado empregado,
+        double latitudeAtual,
+        double longitudeAtual,
+        double? precisaoGpsMetros = null)
     {
-        if (CercaVirtualValidator.EstaDentroDaCerca(empregado, latitudeAtual, longitudeAtual))
+        if (CercaVirtualValidator.EstaDentroDaCerca(empregado, latitudeAtual, longitudeAtual, precisaoGpsMetros))
         {
             return;
         }
 
-        throw new InvalidOperationException(CercaVirtualValidator.MensagemForaDosLimites);
-    }
-
-    /// <summary>
-    /// Garante que a nova marcação ocorra pelo menos 5 minutos após a anterior no mesmo dia.
-    /// </summary>
-    private async Task ValidarIntervaloMinimoEntreMarcacoesAsync(Marcacao marcacao)
-    {
-        var marcacoes = (await marcacaoRepository.ListarPorEmpregadoAsync(marcacao.EmpregadoId)).ToList();
-        var ultimaMarcacao = marcacoes
-            .Where(m => m.Id != marcacao.Id && m.DataMarcacao.Date == marcacao.DataMarcacao.Date)
-            .MaxBy(m => m.DataMarcacao);
-
-        if (ultimaMarcacao is null)
-        {
-            return;
-        }
-
-        var intervalo = marcacao.DataMarcacao - ultimaMarcacao.DataMarcacao;
-        if (intervalo < IntervaloMinimoEntreMarcacoes)
-        {
-            var minutosRestantes = Math.Ceiling((IntervaloMinimoEntreMarcacoes - intervalo).TotalMinutes);
-            throw new IntervaloMarcacaoInvalidoException(
-                $"Aguarde pelo menos 5 minutos desde a última marcação. Tente novamente em {minutosRestantes:0} minuto(s).");
-        }
+        throw new CercaVirtualInvalidaException();
     }
 }
 

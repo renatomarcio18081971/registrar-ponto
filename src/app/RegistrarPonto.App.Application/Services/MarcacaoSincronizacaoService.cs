@@ -34,8 +34,7 @@ public sealed class MarcacaoSincronizacaoService(
 
             try
             {
-                var dataServidor = await pontoRegistroService.RegistrarAsync(empregado, marcacao, cancellationToken);
-                marcacao.DataMarcacao = dataServidor;
+                await pontoRegistroService.RegistrarAsync(empregado, marcacao, cancellationToken);
                 marcacao.SincronizadaComApi = true;
                 await marcacaoRepository.AtualizarAsync(marcacao);
                 sincronizadas++;

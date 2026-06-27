@@ -47,7 +47,7 @@ public sealed class MarcacaoController : ControllerBase
     }
 
     /// <summary>
-    /// Registra uma marcação de ponto com data/hora do servidor de banco de dados.
+    /// Registra uma marcação de ponto usando a data/hora informada pelo app ou, se omitida, a do servidor.
     /// </summary>
     [HttpPost("Registrar")]
     [Authorize(Policy = AuthorizationPolicies.EmpregadoValido)]

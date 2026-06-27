@@ -26,7 +26,12 @@ try
                 retainedFileCountLimit: 14,
                 shared: true));
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers()
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(
+                new RegistrarPonto.Api.Application.Json.DataMarcacaoLocalJsonConverter());
+        });
     builder.Services.AddApiSwagger();
     builder.Services.AddApiCors(builder.Configuration);
     builder.Services.AddApiJwtAuthentication(builder.Configuration);

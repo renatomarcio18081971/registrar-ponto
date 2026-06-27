@@ -19,6 +19,11 @@ public sealed class Marcacao : EntityBase
 
     public double Longitude { get; set; }
 
+    /// <summary>
+    /// Precisão estimada do GPS no momento da marcação, em metros (não persistida).
+    /// </summary>
+    public double? PrecisaoLocalizacaoMetros { get; set; }
+
     public string Observacao { get; set; } = string.Empty;
 
     /// <summary>
