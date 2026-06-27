@@ -37,11 +37,7 @@ public sealed class ApiPontoRegistroService : IPontoRegistroService
         _autenticacaoService = autenticacaoService;
         _tokenStore = tokenStore;
 
-        var baseUrl = string.IsNullOrWhiteSpace(apiOptions.Value.BaseUrl)
-            ? ApiUrlResolver.ObterBaseUrlPadrao()
-            : apiOptions.Value.BaseUrl;
-
-        _httpClient.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+        ApiHttpClientConfigurator.ConfigurarBaseAddress(_httpClient, apiOptions);
     }
 
     public async Task<DateTime> RegistrarAsync(

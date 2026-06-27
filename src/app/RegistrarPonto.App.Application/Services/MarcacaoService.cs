@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using RegistrarPonto.Application.Abstractions;
 using RegistrarPonto.Application.Exceptions;
 using RegistrarPonto.Application.Models;
 using RegistrarPonto.Application.Repositories;
@@ -17,13 +16,15 @@ public sealed class MarcacaoService(
     IEmpregadoRepository empregadoRepository,
     IPontoRegistroService pontoRegistroService)
 {
-    private static readonly HashSet<TipoMarcacao> TiposValidos =
+    private static readonly TipoMarcacao[] TiposObrigatorios =
     [
         TipoMarcacao.Entrada,
         TipoMarcacao.Saida,
         TipoMarcacao.VoltaAlmoco,
         TipoMarcacao.SaidaFinal
     ];
+
+    private static readonly HashSet<TipoMarcacao> TiposValidos = [.. TiposObrigatorios];
 
     /// <summary>
     /// Registra uma nova marcação de ponto após validar tipo e existência do empregado.
@@ -32,12 +33,8 @@ public sealed class MarcacaoService(
     {
         ArgumentNullException.ThrowIfNull(marcacao);
 
-        marcacao.DataMarcacao = marcacao.DataMarcacao == default ? DateTime.Now : marcacao.DataMarcacao;
-        marcacao.Id = IdentificadorValidator.GarantirId(marcacao.Id);
-        IdentificadorValidator.ValidarIdInformado(marcacao.Id);
-
+        PrepararMarcacao(marcacao);
         await ValidarMarcacaoAsync(marcacao);
-
         await marcacaoRepository.AdicionarAsync(marcacao);
         return marcacao;
     }
@@ -49,10 +46,7 @@ public sealed class MarcacaoService(
     {
         ArgumentNullException.ThrowIfNull(marcacao);
 
-        marcacao.DataMarcacao = marcacao.DataMarcacao == default ? DateTime.Now : marcacao.DataMarcacao;
-        marcacao.Id = IdentificadorValidator.GarantirId(marcacao.Id);
-        IdentificadorValidator.ValidarIdInformado(marcacao.Id);
-
+        PrepararMarcacao(marcacao);
         await ValidarMarcacaoAsync(marcacao);
 
         marcacao.SincronizadaComApi = false;
@@ -72,17 +66,10 @@ public sealed class MarcacaoService(
     {
         ArgumentNullException.ThrowIfNull(marcacao);
 
-        marcacao.DataMarcacao = marcacao.DataMarcacao == default ? DateTime.Now : marcacao.DataMarcacao;
-        marcacao.Id = IdentificadorValidator.GarantirId(marcacao.Id);
-        IdentificadorValidator.ValidarIdInformado(marcacao.Id);
-
-        await ValidarMarcacaoAsync(marcacao);
-
-        var empregado = await empregadoRepository.ObterPorIdAsync(marcacao.EmpregadoId)
-            ?? throw new InvalidOperationException("Usuário não encontrado. Cadastre o empregado antes de registrar o ponto.");
+        PrepararMarcacao(marcacao);
+        var empregado = await ValidarMarcacaoAsync(marcacao);
 
         await pontoRegistroService.RegistrarAsync(empregado, marcacao);
-
         await marcacaoRepository.AdicionarAsync(marcacao);
         return marcacao;
     }
@@ -160,20 +147,18 @@ public sealed class MarcacaoService(
         return AgruparMarcacoesPorDia(marcacoes);
     }
 
+    private static void PrepararMarcacao(Marcacao marcacao)
+    {
+        marcacao.DataMarcacao = marcacao.DataMarcacao == default ? DateTime.Now : marcacao.DataMarcacao;
+        marcacao.Id = IdentificadorValidator.GarantirId(marcacao.Id);
+        IdentificadorValidator.ValidarIdInformado(marcacao.Id);
+    }
+
     /// <summary>
     /// Agrupa marcações por dia e verifica se os quatro tipos obrigatórios foram registrados.
     /// </summary>
-    private static IReadOnlyList<MarcacaoDiaResumo> AgruparMarcacoesPorDia(IEnumerable<Marcacao> marcacoes)
-    {
-        var tiposObrigatorios = new[]
-        {
-            TipoMarcacao.Entrada,
-            TipoMarcacao.Saida,
-            TipoMarcacao.VoltaAlmoco,
-            TipoMarcacao.SaidaFinal
-        };
-
-        return marcacoes
+    private static IReadOnlyList<MarcacaoDiaResumo> AgruparMarcacoesPorDia(IEnumerable<Marcacao> marcacoes) =>
+        marcacoes
             .GroupBy(m => m.DataMarcacao.Date)
             .Select(grupo =>
             {
@@ -183,7 +168,7 @@ public sealed class MarcacaoService(
                         item => item.Key,
                         item => item.OrderByDescending(m => m.DataMarcacao).First());
 
-                var completa = tiposObrigatorios.All(tipo => marcacoesDoDia.ContainsKey(tipo));
+                var completa = TiposObrigatorios.All(tipo => marcacoesDoDia.ContainsKey(tipo));
 
                 return new MarcacaoDiaResumo
                 {
@@ -197,7 +182,6 @@ public sealed class MarcacaoService(
             })
             .OrderByDescending(resumo => resumo.Data)
             .ToList();
-    }
 
     /// <summary>
     /// Obtém o horário formatado da marcação do tipo informado ou traço quando ausente.
@@ -207,7 +191,7 @@ public sealed class MarcacaoService(
             ? marcacao.DataMarcacao.ToString("HH:mm", CultureInfo.InvariantCulture)
             : "—";
 
-    private async Task ValidarMarcacaoAsync(Marcacao marcacao)
+    private async Task<Empregado> ValidarMarcacaoAsync(Marcacao marcacao)
     {
         ArgumentNullException.ThrowIfNull(marcacao);
 
@@ -224,28 +208,22 @@ public sealed class MarcacaoService(
         var empregado = await empregadoRepository.ObterPorIdAsync(marcacao.EmpregadoId)
             ?? throw new InvalidOperationException("Usuário não encontrado. Cadastre o empregado antes de registrar o ponto.");
 
-        var marcacoes = (await marcacaoRepository.ListarPorEmpregadoAsync(marcacao.EmpregadoId)).ToList();
+        var ultimaMarcacao = await marcacaoRepository.ObterUltimaMarcacaoDoDiaAsync(
+            marcacao.EmpregadoId,
+            marcacao.DataMarcacao,
+            marcacao.Id);
 
-        IntervaloMarcacaoValidator.Validar(marcacao.DataMarcacao, marcacoes, marcacao.Id);
-        ValidarCercaVirtual(empregado, marcacao.Latitude, marcacao.Longitude, marcacao.PrecisaoLocalizacaoMetros);
-    }
+        IntervaloMarcacaoValidator.Validar(marcacao.DataMarcacao, ultimaMarcacao);
 
-    /// <summary>
-    /// Valida se a localização da marcação está dentro da cerca virtual do empregado.
-    /// Esta é a primeira regra de negócio aplicada ao registrar o ponto.
-    /// </summary>
-    private static void ValidarCercaVirtual(
-        Empregado empregado,
-        double latitudeAtual,
-        double longitudeAtual,
-        double? precisaoGpsMetros = null)
-    {
-        if (CercaVirtualValidator.EstaDentroDaCerca(empregado, latitudeAtual, longitudeAtual, precisaoGpsMetros))
+        if (!CercaVirtualValidator.EstaDentroDaCerca(
+                empregado,
+                marcacao.Latitude,
+                marcacao.Longitude,
+                marcacao.PrecisaoLocalizacaoMetros))
         {
-            return;
+            throw new CercaVirtualInvalidaException();
         }
 
-        throw new CercaVirtualInvalidaException();
+        return empregado;
     }
 }
-

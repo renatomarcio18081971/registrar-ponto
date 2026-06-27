@@ -166,6 +166,20 @@ public class MarcacaoServiceCercaVirtualTests
         public Task<IEnumerable<Marcacao>> ListarPorEmpregadoAsync(Guid empregadoId) =>
             Task.FromResult<IEnumerable<Marcacao>>(Marcacoes.Where(m => m.EmpregadoId == empregadoId));
 
+        public Task<Marcacao?> ObterUltimaMarcacaoDoDiaAsync(
+            Guid empregadoId,
+            DateTime dataReferencia,
+            Guid marcacaoIdIgnorar = default)
+        {
+            var ultima = Marcacoes
+                .Where(m => m.EmpregadoId == empregadoId
+                            && m.Id != marcacaoIdIgnorar
+                            && m.DataMarcacao.Date == dataReferencia.Date)
+                .MaxBy(m => m.DataMarcacao);
+
+            return Task.FromResult(ultima);
+        }
+
         public Task<IEnumerable<Marcacao>> ListarPorEmpregadoEPeriodoAsync(
             Guid empregadoId,
             DateTime dataInicio,

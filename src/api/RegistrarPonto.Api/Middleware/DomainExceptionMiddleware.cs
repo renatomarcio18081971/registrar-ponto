@@ -8,6 +8,15 @@ namespace RegistrarPonto.Api.Middleware;
 /// </summary>
 public sealed class DomainExceptionMiddleware
 {
+    private static readonly IReadOnlyDictionary<Type, HttpStatusCode> StatusPorExcecao = new Dictionary<Type, HttpStatusCode>
+    {
+        [typeof(EmpregadoNaoEncontradoException)] = HttpStatusCode.NotFound,
+        [typeof(EmpregadoJaCadastradoException)] = HttpStatusCode.Conflict,
+        [typeof(IdentificadorConflitanteException)] = HttpStatusCode.Conflict,
+        [typeof(CredenciaisInvalidasException)] = HttpStatusCode.Unauthorized,
+        [typeof(DomainException)] = HttpStatusCode.BadRequest
+    };
+
     private readonly RequestDelegate _next;
     private readonly ILogger<DomainExceptionMiddleware> _logger;
 
@@ -23,31 +32,29 @@ public sealed class DomainExceptionMiddleware
         {
             await _next(context);
         }
-        catch (EmpregadoNaoEncontradoException ex)
+        catch (Exception ex) when (TentarObterStatus(ex, out var statusCode))
         {
-            _logger.LogWarning(ex, "Usuário não encontrado");
-            await EscreverErroAsync(context, HttpStatusCode.NotFound, ex.Message);
+            _logger.LogWarning(ex, "Exceção de domínio tratada: {Tipo}", ex.GetType().Name);
+            await EscreverErroAsync(context, statusCode, ex.Message);
         }
-        catch (EmpregadoJaCadastradoException ex)
+    }
+
+    private static bool TentarObterStatus(Exception ex, out HttpStatusCode statusCode)
+    {
+        var tipo = ex.GetType();
+        if (StatusPorExcecao.TryGetValue(tipo, out statusCode))
         {
-            _logger.LogWarning(ex, "Usuário já cadastrado");
-            await EscreverErroAsync(context, HttpStatusCode.Conflict, ex.Message);
+            return true;
         }
-        catch (IdentificadorConflitanteException ex)
+
+        if (ex is DomainException)
         {
-            _logger.LogWarning(ex, "Id conflitante");
-            await EscreverErroAsync(context, HttpStatusCode.Conflict, ex.Message);
+            statusCode = HttpStatusCode.BadRequest;
+            return true;
         }
-        catch (CredenciaisInvalidasException ex)
-        {
-            _logger.LogWarning(ex, "Credenciais inválidas");
-            await EscreverErroAsync(context, HttpStatusCode.Unauthorized, ex.Message);
-        }
-        catch (DomainException ex)
-        {
-            _logger.LogWarning(ex, "Violação de regra de negócio");
-            await EscreverErroAsync(context, HttpStatusCode.BadRequest, ex.Message);
-        }
+
+        statusCode = default;
+        return false;
     }
 
     private static async Task EscreverErroAsync(HttpContext context, HttpStatusCode statusCode, string message)
@@ -57,4 +64,3 @@ public sealed class DomainExceptionMiddleware
         await context.Response.WriteAsJsonAsync(new { error = message });
     }
 }
-

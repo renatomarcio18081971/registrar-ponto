@@ -5,6 +5,7 @@ using RegistrarPonto.Api.Application.Helpers;
 using RegistrarPonto.Api.Application.Interfaces;
 using RegistrarPonto.Api.Domain.Entities;
 using RegistrarPonto.Api.Domain.Enums;
+using RegistrarPonto.Api.Infrastructure.Repositories.Sql;
 
 namespace RegistrarPonto.Api.Infrastructure.Repositories;
 
@@ -27,19 +28,9 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
     {
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        const string sql = """
+        var sql = $"""
             SELECT
-                id              AS Id,
-                nsr             AS Nsr,
-                empregado_id      AS EmpregadoId,
-                tipo            AS Tipo,
-                data_marcacao   AS DataMarcacao,
-                latitude        AS Latitude,
-                longitude       AS Longitude,
-                observacao      AS Observacao,
-                data_inclusao   AS DataInclusao,
-                data_exclusao   AS DataExclusao,
-                flag_exclusao   AS FlagExclusao
+                {MarcacaoSql.SelectColumns}
             FROM marcacoes
             WHERE id = @Id
             LIMIT 1;
@@ -58,19 +49,9 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
     {
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        const string sql = """
+        var sql = $"""
             SELECT
-                id              AS Id,
-                nsr             AS Nsr,
-                empregado_id      AS EmpregadoId,
-                tipo            AS Tipo,
-                data_marcacao   AS DataMarcacao,
-                latitude        AS Latitude,
-                longitude       AS Longitude,
-                observacao      AS Observacao,
-                data_inclusao   AS DataInclusao,
-                data_exclusao   AS DataExclusao,
-                flag_exclusao   AS FlagExclusao
+                {MarcacaoSql.SelectColumns}
             FROM marcacoes
             WHERE empregado_id = @EmpregadoId
               AND flag_exclusao = 0
@@ -110,7 +91,7 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
                         EmpregadoId = marcacao.EmpregadoId.ToString(),
                         Tipo = (int)marcacao.Tipo,
                         DataMarcacao = marcacao.DataMarcacao == default
-                            ? null
+                            ? (DateTime?)null
                             : MarcacaoDataMarcacaoHelper.Normalizar(marcacao.DataMarcacao),
                         marcacao.Latitude,
                         marcacao.Longitude,
@@ -142,9 +123,9 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
 
     private static Marcacao MapearParaDominio(MarcacaoRecord registro) => new()
     {
-        Id = registro.Id,  // No need to parse
+        Id = registro.Id,
         Nsr = registro.Nsr,
-        EmpregadoId = registro.EmpregadoId,  // No need to parse
+        EmpregadoId = registro.EmpregadoId,
         Tipo = (TipoMarcacao)registro.Tipo,
         DataMarcacao = registro.DataMarcacao,
         Latitude = registro.Latitude,
@@ -157,9 +138,9 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
 
     private sealed class MarcacaoRecord
     {
-        public Guid Id { get; init; }  // Changed from string
+        public Guid Id { get; init; }
         public long Nsr { get; init; }
-        public Guid EmpregadoId { get; init; }  // Changed from string
+        public Guid EmpregadoId { get; init; }
         public int Tipo { get; init; }
         public DateTime DataMarcacao { get; init; }
         public double Latitude { get; init; }
