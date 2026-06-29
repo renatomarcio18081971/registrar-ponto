@@ -1,3 +1,4 @@
+using System.Globalization;
 using RegistrarPonto.Application.Exceptions;
 
 namespace RegistrarPonto.Application.Validation;
@@ -13,6 +14,11 @@ public static class PerfilFormularioValidator
     public const string MensagemCpfInvalido = "CPF Inválido !";
 
     public const string MensagemCpfCnpjEmpregadorInvalido = DocumentoEmpregadorValidator.MensagemInvalido;
+
+    public const string MensagemCercaVirtualMinima =
+        "O valor mínimo para Cerca Virtual é de 50 metros";
+
+    public const int CercaVirtualMinimaMetros = 50;
 
     /// <summary>
     /// Valida os campos obrigatórios e o CPF informado.
@@ -35,6 +41,16 @@ public static class PerfilFormularioValidator
         if (!DocumentoFormatter.EhDocumentoEmpregadorValido(dados.CnpjEmpregador))
         {
             throw new PerfilFormularioValidationException(MensagemCpfCnpjEmpregadorInvalido);
+        }
+
+        if (int.TryParse(
+                dados.CercaVirtualTexto.Trim(),
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var cercaVirtualMetros)
+            && cercaVirtualMetros < CercaVirtualMinimaMetros)
+        {
+            throw new PerfilFormularioValidationException(MensagemCercaVirtualMinima);
         }
     }
 

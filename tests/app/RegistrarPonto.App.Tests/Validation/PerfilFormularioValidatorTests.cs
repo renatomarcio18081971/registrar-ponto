@@ -110,6 +110,30 @@ public sealed class PerfilFormularioValidatorTests
         Assert.Equal(PerfilFormularioValidator.MensagemCamposObrigatorios, ex.Message);
     }
 
+    [Theory]
+    [InlineData("1")]
+    [InlineData("49")]
+    public void Validar_lanca_cerca_virtual_minima_quando_valor_for_menor_que_50_metros(string cercaVirtual)
+    {
+        var dados = CriarDadosValidos() with { CercaVirtualTexto = cercaVirtual };
+
+        var ex = Assert.Throws<PerfilFormularioValidationException>(() => PerfilFormularioValidator.Validar(dados));
+
+        Assert.Equal(PerfilFormularioValidator.MensagemCercaVirtualMinima, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("50")]
+    [InlineData("100")]
+    public void Validar_nao_lanca_quando_cerca_virtual_for_maior_ou_igual_a_50_metros(string cercaVirtual)
+    {
+        var dados = CriarDadosValidos() with { CercaVirtualTexto = cercaVirtual };
+
+        var ex = Record.Exception(() => PerfilFormularioValidator.Validar(dados));
+
+        Assert.Null(ex);
+    }
+
     [Fact]
     public void Validar_nao_lanca_quando_cpf_cnpj_empregador_e_cpf_valido()
     {

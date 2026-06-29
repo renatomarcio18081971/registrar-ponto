@@ -1,0 +1,21 @@
+---
+name: gerar
+model: fast
+is_background: false
+description: Este agente gera um APK assinado do projeto MAUI,
+             quando houver alterações ou implementações no projeto app
+---
+
+# Subagente gerador
+
+  1) Abra o projeto MAUI localizado em src/app/RegistrarPonto.App.
+  2) Compile em modo Release para Android usando net9.0.
+  3) Gere o APK e salve em artifacts/RegistrarPonto-Release.apk.
+  4) Se houver erros de compilação, analise os logs e sugira correções.
+  5) Confirme ao final o caminho do APK gerado e o tamanho do arquivo.
+
+context:
+
+  1) src/app
+  2) artifacts
+  3) scripts
