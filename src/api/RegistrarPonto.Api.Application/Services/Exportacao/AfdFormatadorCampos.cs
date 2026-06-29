@@ -11,6 +11,7 @@ namespace RegistrarPonto.Api.Application.Services.Exportacao;
 internal static class AfdFormatadorCampos
 {
     public const string FimDeLinha = "\r\n";
+    private const string SufixoMensagemExportacaoAfd = " para exportação AFD.";
 
     public const int PosicaoPisTipo3 = 22;
     public const int TamanhoPisTipo3 = 11;
@@ -40,13 +41,13 @@ internal static class AfdFormatadorCampos
         if (digitos.Length > TamanhoPisTipo3)
         {
             throw new DomainException(
-                "PIS do trabalhador é inválido para exportação AFD. O campo deve conter no máximo 11 dígitos.");
+                "PIS do trabalhador é inválido" + SufixoMensagemExportacaoAfd + " O campo deve conter no máximo 11 dígitos.");
         }
 
         if (digitos.Length == 0 || digitos.All(c => c == '0'))
         {
             throw new DomainException(
-                "PIS do trabalhador é inválido para exportação AFD. Informe 11 dígitos numéricos.");
+                "PIS do trabalhador é inválido" + SufixoMensagemExportacaoAfd + " Informe 11 dígitos numéricos.");
         }
 
         return digitos.PadLeft(TamanhoPisTipo3, '0');
@@ -126,7 +127,7 @@ internal static class AfdFormatadorCampos
         if (digitos.Length != tamanho)
         {
             throw new DomainException(
-                $"{nomeCampo} é inválido para exportação AFD. Informe {tamanho} dígitos numéricos.");
+                $"{nomeCampo} é inválido{SufixoMensagemExportacaoAfd} Informe {tamanho} dígitos numéricos.");
         }
 
         return digitos;

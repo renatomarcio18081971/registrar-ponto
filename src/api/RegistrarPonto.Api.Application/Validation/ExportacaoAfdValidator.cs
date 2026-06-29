@@ -8,6 +8,8 @@ namespace RegistrarPonto.Api.Application.Validation;
 /// </summary>
 public static class ExportacaoAfdValidator
 {
+    private const string SufixoMensagemExportacaoAfd = " para exportar o arquivo AFD.";
+
     public static (string Cpf, string Cnpj, DateTime DataInicial, DateTime DataFinal) Validar(
         string? cpf,
         string? cnpj,
@@ -17,25 +19,25 @@ public static class ExportacaoAfdValidator
         if (string.IsNullOrWhiteSpace(cpf))
         {
             throw new DomainException(
-                "Informe o parâmetro cpf para exportar o arquivo AFD.");
+                "Informe o parâmetro cpf" + SufixoMensagemExportacaoAfd);
         }
 
         if (string.IsNullOrWhiteSpace(cnpj))
         {
             throw new DomainException(
-                "Informe o parâmetro cnpj para exportar o arquivo AFD.");
+                "Informe o parâmetro cnpj" + SufixoMensagemExportacaoAfd);
         }
 
         if (dataInicial is null || dataInicial == default)
         {
             throw new DomainException(
-                "Informe o parâmetro dataInicial no formato yyyy-MM-dd para exportar o arquivo AFD.");
+                "Informe o parâmetro dataInicial no formato yyyy-MM-dd" + SufixoMensagemExportacaoAfd);
         }
 
         if (dataFinal is null || dataFinal == default)
         {
             throw new DomainException(
-                "Informe o parâmetro dataFinal no formato yyyy-MM-dd para exportar o arquivo AFD.");
+                "Informe o parâmetro dataFinal no formato yyyy-MM-dd" + SufixoMensagemExportacaoAfd);
         }
 
         var cpfNormalizado = DocumentoNormalizer.SomenteDigitos(cpf);
