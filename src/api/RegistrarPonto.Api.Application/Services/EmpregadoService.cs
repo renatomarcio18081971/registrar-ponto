@@ -47,16 +47,17 @@ public sealed class EmpregadoService : IEmpregadoService
 
         if (existentePorId is not null)
         {
-            if (!EmpregadoCorresponde(
-                    existentePorId,
-                    nomeNormalizado,
-                    cpfNormalizado,
-                    pisPasepNormalizado,
-                    cnpjNormalizado,
-                    latitude,
-                    longitude,
-                    cercaVirtualNormalizada,
-                    deviceIdNormalizado))
+            var dadosAtivacao = new DadosAtivacaoEmpregado(
+                nomeNormalizado,
+                cpfNormalizado,
+                pisPasepNormalizado,
+                cnpjNormalizado,
+                latitude,
+                longitude,
+                cercaVirtualNormalizada,
+                deviceIdNormalizado);
+
+            if (!EmpregadoCorresponde(existentePorId, dadosAtivacao))
             {
                 throw new IdentificadorConflitanteException();
             }
@@ -224,24 +225,25 @@ public sealed class EmpregadoService : IEmpregadoService
         return guid;
     }
 
-    private static bool EmpregadoCorresponde(
-        Empregado empregado,
-        string nome,
-        string cpf,
-        string pisPasep,
-        string cnpj,
-        double latitude,
-        double longitude,
-        int cercaVirtual,
-        Guid deviceId) =>
-        empregado.Nome == nome
-        && empregado.Cpf == cpf
-        && empregado.PisPasep == pisPasep
-        && empregado.CnpjEmpregador == cnpj
-        && empregado.Latitude == latitude
-        && empregado.Longitude == longitude
-        && empregado.CercaVirtual == cercaVirtual
-        && empregado.DeviceId == deviceId;
+    private readonly record struct DadosAtivacaoEmpregado(
+        string Nome,
+        string Cpf,
+        string PisPasep,
+        string Cnpj,
+        double Latitude,
+        double Longitude,
+        int CercaVirtual,
+        Guid DeviceId);
+
+    private static bool EmpregadoCorresponde(Empregado empregado, DadosAtivacaoEmpregado dados) =>
+        empregado.Nome == dados.Nome
+        && empregado.Cpf == dados.Cpf
+        && empregado.PisPasep == dados.PisPasep
+        && empregado.CnpjEmpregador == dados.Cnpj
+        && CoordenadaComparacaoHelper.SaoEquivalentes(empregado.Latitude, dados.Latitude)
+        && CoordenadaComparacaoHelper.SaoEquivalentes(empregado.Longitude, dados.Longitude)
+        && empregado.CercaVirtual == dados.CercaVirtual
+        && empregado.DeviceId == dados.DeviceId;
 
     private static AtivarEmpregadoResponse CriarRespostaAtivacao(
         Guid empregadoId,

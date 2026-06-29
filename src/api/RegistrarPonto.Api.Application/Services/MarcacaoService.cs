@@ -121,8 +121,8 @@ public sealed class MarcacaoService : IMarcacaoService
         RegistrarMarcacaoRequest request) =>
         marcacao.EmpregadoId == empregadoId
         && marcacao.Tipo == request.TipoMarcacao
-        && marcacao.Latitude == request.DadosMarcacao.Latitude
-        && marcacao.Longitude == request.DadosMarcacao.Longitude
+        && CoordenadaComparacaoHelper.SaoEquivalentes(marcacao.Latitude, request.DadosMarcacao.Latitude)
+        && CoordenadaComparacaoHelper.SaoEquivalentes(marcacao.Longitude, request.DadosMarcacao.Longitude)
         && DataMarcacaoCorresponde(marcacao.DataMarcacao, request.DataMarcacao)
         && !marcacao.FlagExclusao;
 

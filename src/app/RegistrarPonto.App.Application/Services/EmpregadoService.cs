@@ -12,7 +12,8 @@ public sealed class EmpregadoService(
     IEmpregadoRepository empregadoRepository,
     IMarcacaoRepository marcacaoRepository,
     IDeviceIdProvider deviceIdProvider)
-{    /// <summary>
+{
+    /// <summary>
     /// Cadastra um novo empregado após validar CPF e campos obrigatórios.
     /// </summary>
     public async Task<Empregado> CadastrarAsync(Empregado empregado)

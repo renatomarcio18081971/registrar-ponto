@@ -12,6 +12,7 @@ namespace RegistrarPonto.Api.Application.Services.Exportacao;
 /// </summary>
 public sealed class AfdArquivoGerador : IFormatoArquivoGerador
 {
+    private const string SufixoMensagemExportacaoAfd = " para exportação AFD.";
     private const int TamanhoRegistroTipo1 = 36;
     private const int TamanhoRegistroTipo2 = 124;
     private const int TamanhoRegistroTipo3 = 47;
@@ -77,12 +78,12 @@ public sealed class AfdArquivoGerador : IFormatoArquivoGerador
     {
         if (cabecalho.NsrEmpregador <= 0)
         {
-            throw new DomainException("NSR do empregador é inválido para exportação AFD.");
+            throw new DomainException("NSR do empregador é inválido" + SufixoMensagemExportacaoAfd);
         }
 
         if (string.IsNullOrWhiteSpace(cabecalho.RazaoSocial))
         {
-            throw new DomainException("Razão social do empregador é obrigatória para exportação AFD.");
+            throw new DomainException("Razão social do empregador é obrigatória" + SufixoMensagemExportacaoAfd);
         }
 
         var razaoSocial = AfdFormatadorCampos.CampoRazaoSocialEmpregador(cabecalho.RazaoSocial);
@@ -157,7 +158,7 @@ public sealed class AfdArquivoGerador : IFormatoArquivoGerador
 
         if (nsrs.Any(nsr => nsr <= 0))
         {
-            throw new DomainException("NSR inválido para exportação AFD. O NSR deve ser maior que zero.");
+            throw new DomainException("NSR inválido" + SufixoMensagemExportacaoAfd + " O NSR deve ser maior que zero.");
         }
 
         if (nsrs.Distinct().Count() != nsrs.Count)
