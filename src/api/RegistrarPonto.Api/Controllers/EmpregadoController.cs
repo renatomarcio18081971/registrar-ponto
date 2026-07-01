@@ -35,18 +35,7 @@ public sealed class EmpregadoController : ControllerBase
         [FromBody] AtivarEmpregadoRequest request,
         CancellationToken cancellationToken)
     {
-        var resposta = await _empregadoService.AtivarAsync(
-            request.Id.ToString(),
-            request.Nome,
-            request.Cpf,
-            request.PisPasep,
-            request.Cnpj,
-            request.Latitude,
-            request.Longitude,
-            request.CercaVirtual,
-            request.DeviceId.ToString(),
-            _jwtTokenService.GerarToken,
-            cancellationToken);
+        var resposta = await _empregadoService.AtivarAsync(request, cancellationToken);
 
         return Ok(resposta);
     }
@@ -63,12 +52,7 @@ public sealed class EmpregadoController : ControllerBase
         [FromBody] RenovarTokenRequest request,
         CancellationToken cancellationToken)
     {
-        var resposta = await _empregadoService.RenovarTokenAsync(
-            request.Cpf,
-            request.Cnpj,
-            request.DeviceId.ToString(),
-            _jwtTokenService.GerarToken,
-            cancellationToken);
+        var resposta = await _empregadoService.RenovarTokenAsync(request, cancellationToken);
 
         return Ok(resposta);
     }

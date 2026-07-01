@@ -25,6 +25,9 @@ public sealed class IdentificadorValidatorTests
     [Fact]
     public void ValidarIdInformado_lanca_quando_vazio()
     {
-        Assert.Throws<ArgumentException>(() => IdentificadorValidator.ValidarIdInformado(Guid.Empty));
+        var ex = Assert.Throws<ArgumentException>(() => IdentificadorValidator.ValidarIdInformado(Guid.Empty));
+
+        Assert.StartsWith("Identificador é obrigatório.", ex.Message);
+        Assert.Equal("id", ex.ParamName);
     }
 }

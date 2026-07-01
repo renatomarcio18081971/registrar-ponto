@@ -57,7 +57,7 @@ public sealed class EmpregadoServiceIdentificadorTests
         public Task<Marcacao?> ObterUltimaMarcacaoDoDiaAsync(Guid empregadoId, DateTime dataReferencia, Guid marcacaoIdIgnorar = default) =>
             Task.FromResult<Marcacao?>(null);
         public Task<IEnumerable<Marcacao>> ListarPorEmpregadoEPeriodoAsync(Guid empregadoId, DateTime dataInicio, DateTime dataFim) => Task.FromResult(Enumerable.Empty<Marcacao>());
-        public Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Marcacao>>([]);
+        public Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(CancellationToken cancellationToken = default) => Task.FromResult<List<Marcacao>>([]);
     }
 
     private sealed class EmpregadoRepositoryFake : IEmpregadoRepository

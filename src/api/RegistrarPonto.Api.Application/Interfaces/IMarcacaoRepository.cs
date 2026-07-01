@@ -8,7 +8,7 @@ namespace RegistrarPonto.Api.Application.Interfaces;
 public interface IMarcacaoRepository
 {
     Task<Marcacao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<Marcacao>> ListarAtivasPorEmpregadoAsync(Guid empregadoId, CancellationToken cancellationToken = default);
+    Task<List<Marcacao>> ListarAtivasPorEmpregadoAsync(Guid empregadoId, CancellationToken cancellationToken = default);
     Task<Marcacao> InserirComDataServidorAsync(Marcacao marcacao, CancellationToken cancellationToken = default);
 }
 

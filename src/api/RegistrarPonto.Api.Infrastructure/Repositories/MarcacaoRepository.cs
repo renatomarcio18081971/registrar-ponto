@@ -43,7 +43,7 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Marcacao>> ListarAtivasPorEmpregadoAsync(
+    public async Task<List<Marcacao>> ListarAtivasPorEmpregadoAsync(
         Guid empregadoId,
         CancellationToken cancellationToken = default)
     {
@@ -138,24 +138,24 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
 
     private sealed class MarcacaoRecord
     {
-        public Guid Id { get; init; }
-        public long Nsr { get; init; }
-        public Guid EmpregadoId { get; init; }
-        public int Tipo { get; init; }
-        public DateTime DataMarcacao { get; init; }
-        public double Latitude { get; init; }
-        public double Longitude { get; init; }
-        public string Observacao { get; init; } = string.Empty;
-        public DateTime DataInclusao { get; init; }
-        public DateTime? DataExclusao { get; init; }
-        public bool FlagExclusao { get; init; }
+        public Guid Id { get; set; }
+        public long Nsr { get; set; }
+        public Guid EmpregadoId { get; set; }
+        public int Tipo { get; set; }
+        public DateTime DataMarcacao { get; set; }
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+        public string Observacao { get; set; } = string.Empty;
+        public DateTime DataInclusao { get; set; }
+        public DateTime? DataExclusao { get; set; }
+        public bool FlagExclusao { get; set; }
     }
 
     private sealed class MarcacaoInseridaRecord
     {
-        public long Nsr { get; init; }
+        public long Nsr { get; set; }
 
-        public DateTime DataMarcacao { get; init; }
+        public DateTime DataMarcacao { get; set; }
     }
 }
 

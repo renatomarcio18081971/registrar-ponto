@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RegistrarPonto.Api.Application.DTOs.Exportacao;
 using RegistrarPonto.Api.Application.Interfaces;
 using RegistrarPonto.Api.Authorization;
 using RegistrarPonto.Api.Services;
@@ -48,7 +49,15 @@ public sealed class ExportacaoDeArquivosController : ControllerBase
 
         var (cpf, cnpj) = credenciais.Value;
 
-        return await ExportarArquivoAfdInternoAsync(cpf, cnpj, dataInicial, dataFinal, cancellationToken);
+        return await ExportarArquivoAfdInternoAsync(
+            new ExportarArquivoAfdRequest
+            {
+                Cpf = cpf,
+                Cnpj = cnpj,
+                DataInicial = dataInicial,
+                DataFinal = dataFinal
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -61,28 +70,16 @@ public sealed class ExportacaoDeArquivosController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> ExportarArquivoAFDPublico(
-        [FromQuery] string? cpf,
-        [FromQuery] string? cnpj,
-        [FromQuery] DateTime? dataInicial,
-        [FromQuery] DateTime? dataFinal,
+        [FromQuery] ExportarArquivoAfdRequest request,
         CancellationToken cancellationToken) =>
-        ExportarArquivoAfdInternoAsync(cpf, cnpj, dataInicial, dataFinal, cancellationToken);
+        ExportarArquivoAfdInternoAsync(request, cancellationToken);
 
     private async Task<IActionResult> ExportarArquivoAfdInternoAsync(
-        string? cpf,
-        string? cnpj,
-        DateTime? dataInicial,
-        DateTime? dataFinal,
+        ExportarArquivoAfdRequest request,
         CancellationToken cancellationToken)
     {
-        var resultado = await _exportacaoArquivoService.ExportarArquivoAfdAsync(
-            cpf,
-            cnpj,
-            dataInicial,
-            dataFinal,
-            cancellationToken);
+        var resultado = await _exportacaoArquivoService.ExportarArquivoAfdAsync(request, cancellationToken);
 
         return File(resultado.Conteudo, "text/plain", resultado.NomeArquivo);
     }
 }
-

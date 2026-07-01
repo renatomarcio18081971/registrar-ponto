@@ -5,22 +5,22 @@
 /// </summary>
 public sealed class AtivarEmpregadoRequest
 {
-    public Guid Id { get; init; }
+    public Guid Id { get; set; }
 
-    public string Nome { get; init; } = string.Empty;
+    public string Nome { get; set; } = string.Empty;
 
-    public string Cpf { get; init; } = string.Empty;
+    public string Cpf { get; set; } = string.Empty;
 
-    public string PisPasep { get; init; } = string.Empty;
+    public string PisPasep { get; set; } = string.Empty;
 
-    public string Cnpj { get; init; } = string.Empty;
+    public string Cnpj { get; set; } = string.Empty;
 
-    public double Latitude { get; init; }
+    public double Latitude { get; set; }
 
-    public double Longitude { get; init; }
+    public double Longitude { get; set; }
 
-    public int CercaVirtual { get; init; }
+    public int CercaVirtual { get; set; }
 
-    public Guid DeviceId { get; init; }
+    public Guid DeviceId { get; set; }
 }
 

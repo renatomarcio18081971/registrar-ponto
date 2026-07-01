@@ -258,15 +258,19 @@ public class MarcacaoServiceSincronizacaoTests
                 && m.DataMarcacao.Date >= dataInicio.Date
                 && m.DataMarcacao.Date <= dataFim.Date));
 
-        public Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(
+        public Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(
             CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Marcacao>>(
+            Task.FromResult<List<Marcacao>>(
                 Marcacoes.Where(m => !m.SincronizadaComApi).OrderBy(m => m.DataMarcacao).ToList());
     }
 
     private sealed class ConectividadeServiceFake : IConectividadeService
     {
-        public event EventHandler? ConectividadeAlterada;
+        public event EventHandler? ConectividadeAlterada
+        {
+            add { }
+            remove { }
+        }
 
         public bool PossuiInternetResult { get; set; } = true;
 

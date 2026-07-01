@@ -22,9 +22,9 @@ public sealed class EmpregadoServiceTests
     public async Task AtivarAsync_cria_empregado_com_id_do_app()
     {
         var repository = new FakeEmpregadoRepository();
-        var service = new EmpregadoService(repository);
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token-teste"));
 
-        var resposta = await AtivarPadraoAsync(service, (_, _, _) => "token-teste");
+        var resposta = await AtivarPadraoAsync(service);
 
         Assert.Equal(EmpregadoId, resposta.EmpregadoId);
         Assert.Equal("token-teste", resposta.Token);
@@ -42,9 +42,9 @@ public sealed class EmpregadoServiceTests
     public async Task AtivarAsync_e_idempotente_quando_mesmo_id_e_dados_sao_reenviados()
     {
         var repository = new FakeEmpregadoRepository(CriarEmpregadoAtivo());
-        var service = new EmpregadoService(repository);
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token-idempotente"));
 
-        var resposta = await AtivarPadraoAsync(service, (_, _, _) => "token-idempotente");
+        var resposta = await AtivarPadraoAsync(service);
 
         Assert.Equal(EmpregadoId, resposta.EmpregadoId);
         Assert.Equal("Usuário já estava ativado.", resposta.Mensagem);
@@ -55,19 +55,13 @@ public sealed class EmpregadoServiceTests
     public async Task AtivarAsync_lanca_quando_id_existe_com_dados_diferentes()
     {
         var repository = new FakeEmpregadoRepository(CriarEmpregadoAtivo());
-        var service = new EmpregadoService(repository);
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token"));
 
         await Assert.ThrowsAsync<IdentificadorConflitanteException>(() => service.AtivarAsync(
-            EmpregadoId.ToString(),
-            Nome,
-            Cpf,
-            PisPasep,
-            Cnpj,
-            Latitude,
-            Longitude,
-            CercaVirtual,
-            Guid.Parse("b2c3d4e5-f6a7-8901-bcde-f12345678901").ToString(),
-            (_, _, _) => "token"));
+            CriarRequestAtivacao(deviceId: Guid.Parse("b2c3d4e5-f6a7-8901-bcde-f12345678901"))));
+
+        Assert.Single(repository.Empregados);
+        Assert.Equal(EmpregadoId, repository.Empregados[0].Id);
     }
 
     [Fact]
@@ -82,9 +76,12 @@ public sealed class EmpregadoServiceTests
             CnpjEmpregador = Cnpj,
             DeviceId = DeviceId
         });
-        var service = new EmpregadoService(repository);
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token"));
 
-        await Assert.ThrowsAsync<EmpregadoJaCadastradoException>(() => AtivarPadraoAsync(service, (_, _, _) => "token"));
+        await Assert.ThrowsAsync<EmpregadoJaCadastradoException>(() => AtivarPadraoAsync(service));
+
+        Assert.Single(repository.Empregados);
+        Assert.Equal(Guid.Parse("22222222-2222-2222-2222-222222222222"), repository.Empregados[0].Id);
     }
 
     [Fact]
@@ -93,9 +90,9 @@ public sealed class EmpregadoServiceTests
         var empregadoExcluido = CriarEmpregadoAtivo();
         empregadoExcluido.FlagExclusao = true;
         var repository = new FakeEmpregadoRepository(empregadoExcluido);
-        var service = new EmpregadoService(repository);
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token"));
 
-        await Assert.ThrowsAsync<EmpregadoJaCadastradoException>(() => AtivarPadraoAsync(service, (_, _, _) => "token"));
+        await Assert.ThrowsAsync<EmpregadoJaCadastradoException>(() => AtivarPadraoAsync(service));
 
         Assert.True(repository.Empregados[0].FlagExclusao);
     }
@@ -114,20 +111,22 @@ public sealed class EmpregadoServiceTests
             DeviceId = DeviceId
         };
 
-    private static Task<AtivarEmpregadoResponse> AtivarPadraoAsync(
-        EmpregadoService service,
-        Func<string, string, Guid, string> gerarToken) =>
-        service.AtivarAsync(
-            EmpregadoId.ToString(),
-            Nome,
-            Cpf,
-            PisPasep,
-            Cnpj,
-            Latitude,
-            Longitude,
-            CercaVirtual,
-            DeviceId.ToString(),
-            gerarToken);
+    private static AtivarEmpregadoRequest CriarRequestAtivacao(Guid? deviceId = null) =>
+        new()
+        {
+            Id = EmpregadoId,
+            Nome = Nome,
+            Cpf = Cpf,
+            PisPasep = PisPasep,
+            Cnpj = Cnpj,
+            Latitude = Latitude,
+            Longitude = Longitude,
+            CercaVirtual = CercaVirtual,
+            DeviceId = deviceId ?? DeviceId
+        };
+
+    private static Task<AtivarEmpregadoResponse> AtivarPadraoAsync(EmpregadoService service) =>
+        service.AtivarAsync(CriarRequestAtivacao());
 
     [Fact]
     public async Task RenovarTokenAsync_retorna_novo_token_quando_credenciais_validas()
@@ -139,13 +138,14 @@ public sealed class EmpregadoServiceTests
             CnpjEmpregador = Cnpj,
             DeviceId = DeviceId
         });
-        var service = new EmpregadoService(repository);
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token-renovado"));
 
-        var resposta = await service.RenovarTokenAsync(
-            Cpf,
-            Cnpj,
-            DeviceId.ToString(),
-            (_, _, _) => "token-renovado");
+        var resposta = await service.RenovarTokenAsync(new RenovarTokenRequest
+        {
+            Cpf = Cpf,
+            Cnpj = Cnpj,
+            DeviceId = DeviceId
+        });
 
         Assert.Equal(EmpregadoId, resposta.EmpregadoId);
         Assert.Equal("token-renovado", resposta.Token);
@@ -154,10 +154,20 @@ public sealed class EmpregadoServiceTests
     [Fact]
     public async Task RenovarTokenAsync_lanca_quando_credenciais_invalidas()
     {
-        var service = new EmpregadoService(new FakeEmpregadoRepository());
+        var repository = new FakeEmpregadoRepository();
+        var service = new EmpregadoService(
+            repository,
+            new FakeGeradorTokenJwt((_, _, _) => "token"));
 
-        await Assert.ThrowsAsync<CredenciaisInvalidasException>(
-            () => service.RenovarTokenAsync(Cpf, Cnpj, DeviceId.ToString(), (_, _, _) => "token"));
+        await Assert.ThrowsAsync<CredenciaisInvalidasException>(() => service.RenovarTokenAsync(
+            new RenovarTokenRequest
+            {
+                Cpf = Cpf,
+                Cnpj = Cnpj,
+                DeviceId = DeviceId
+            }));
+
+        Assert.Empty(repository.Empregados);
     }
 
     [Fact]
@@ -170,7 +180,7 @@ public sealed class EmpregadoServiceTests
             Cpf = Cpf,
             CnpjEmpregador = Cnpj
         });
-        var service = new EmpregadoService(repository);
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token"));
 
         var empregados = await service.ListarPorCnpjAsync(Cnpj);
 
@@ -182,10 +192,19 @@ public sealed class EmpregadoServiceTests
     [Fact]
     public async Task ExcluirLogicamenteAsync_lanca_quando_empregado_nao_existe()
     {
-        var service = new EmpregadoService(new FakeEmpregadoRepository());
+        var repository = new FakeEmpregadoRepository();
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token"));
 
         await Assert.ThrowsAsync<EmpregadoNaoEncontradoException>(
             () => service.ExcluirLogicamenteAsync(Cnpj, Cpf));
+
+        Assert.Empty(repository.Empregados);
+    }
+
+    private sealed class FakeGeradorTokenJwt(Func<string, string, Guid, string> gerarToken) : IGeradorTokenJwt
+    {
+        public string GerarToken(string cpf, string cnpj, Guid deviceId) =>
+            gerarToken(cpf, cnpj, deviceId);
     }
 
     private sealed class FakeEmpregadoRepository : IEmpregadoRepository
@@ -238,11 +257,11 @@ public sealed class EmpregadoServiceTests
             return Task.FromResult(empregado);
         }
 
-        public Task<IReadOnlyList<Empregado>> ListarAtivosPorCnpjAsync(
+        public Task<List<Empregado>> ListarAtivosPorCnpjAsync(
             string cnpj,
             CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<Empregado> ativos = Empregados
+            List<Empregado> ativos = Empregados
                 .Where(u => u.CnpjEmpregador == cnpj && !u.FlagExclusao)
                 .ToList();
 
@@ -278,4 +297,3 @@ public sealed class EmpregadoServiceTests
         }
     }
 }
-

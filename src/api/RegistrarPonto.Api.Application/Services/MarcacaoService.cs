@@ -23,7 +23,7 @@ public sealed class MarcacaoService : IMarcacaoService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<MarcacaoDiaDto>> ListarPorCpfCnpjAsync(
+    public async Task<List<MarcacaoDiaDto>> ListarPorCpfCnpjAsync(
         string cpf,
         string cnpj,
         CancellationToken cancellationToken = default)

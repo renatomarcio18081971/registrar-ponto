@@ -9,10 +9,10 @@ namespace RegistrarPonto.Api.Application.DTOs.Marcacoes;
 /// </summary>
 public sealed class RegistrarMarcacaoRequest
 {
-    public Guid Id { get; init; }
-    public TipoMarcacao TipoMarcacao { get; init; }
+    public Guid Id { get; set; }
+    public TipoMarcacao TipoMarcacao { get; set; }
 
     [JsonConverter(typeof(DataMarcacaoLocalJsonConverter))]
-    public DateTime? DataMarcacao { get; init; }
-    public DadosMarcacaoDto DadosMarcacao { get; init; } = new();
+    public DateTime? DataMarcacao { get; set; }
+    public DadosMarcacaoDto DadosMarcacao { get; set; } = new();
 }

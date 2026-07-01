@@ -7,8 +7,8 @@ public sealed class JwtSettings
 {
     public const string SectionName = "Jwt";
 
-    public string Secret { get; init; } = string.Empty;
-    public string Issuer { get; init; } = "RegistrarPonto.Api";
-    public string Audience { get; init; } = "RegistrarPonto.App";
-    public int ExpirationMinutes { get; init; } = 480;
+    public string Secret { get; set; } = string.Empty;
+    public string Issuer { get; set; } = "RegistrarPonto.Api";
+    public string Audience { get; set; } = "RegistrarPonto.App";
+    public int ExpirationMinutes { get; set; } = 480;
 }

@@ -32,6 +32,6 @@ public interface IMarcacaoRepository
     Task<IEnumerable<Marcacao>> ListarPorEmpregadoEPeriodoAsync(Guid empregadoId, DateTime dataInicio, DateTime dataFim);
 
     /// <summary>Lista marcações ainda não confirmadas pela API.</summary>
-    Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(CancellationToken cancellationToken = default);
+    Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(CancellationToken cancellationToken = default);
 }
 

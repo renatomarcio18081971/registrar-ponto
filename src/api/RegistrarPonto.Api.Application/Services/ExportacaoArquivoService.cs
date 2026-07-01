@@ -33,19 +33,16 @@ public sealed class ExportacaoArquivoService : IExportacaoArquivoService
 
     /// <inheritdoc />
     public async Task<ExportarArquivoAfdResult> ExportarArquivoAfdAsync(
-        string? cpf,
-        string? cnpj,
-        DateTime? dataInicial,
-        DateTime? dataFinal,
+        ExportarArquivoAfdRequest request,
         CancellationToken cancellationToken = default)
     {
-        var (cpfNormalizado, cnpjNormalizado, inicio, fim) =
-            ExportacaoAfdValidator.Validar(cpf, cnpj, dataInicial, dataFinal);
+        ArgumentNullException.ThrowIfNull(request);
 
-        var cnpjAfd = AfdIdentificacaoNormalizer.NormalizarCnpjEmpregador(cnpjNormalizado);
+        var filtro = ExportacaoAfdValidator.Validar(request);
+        var cnpjAfd = AfdIdentificacaoNormalizer.NormalizarCnpjEmpregador(filtro.Cnpj);
 
         var empregador = await _exportacaoRepository.ObterEmpregadorParaAfdAsync(
-            cnpjNormalizado,
+            filtro.Cnpj,
             cancellationToken);
 
         if (empregador is null)
@@ -56,16 +53,13 @@ public sealed class ExportacaoArquivoService : IExportacaoArquivoService
 
         _logger.LogInformation(
             "Exportação AFD iniciada para CPF {Cpf}, CNPJ {Cnpj}, período {DataInicial:yyyy-MM-dd} a {DataFinal:yyyy-MM-dd}",
-            cpfNormalizado,
-            cnpjNormalizado,
-            inicio,
-            fim);
+            filtro.Cpf,
+            filtro.Cnpj,
+            filtro.DataInicial,
+            filtro.DataFinal);
 
         var consultas = await _exportacaoRepository.ListarMarcacoesParaAfdAsync(
-            cpfNormalizado,
-            cnpjNormalizado,
-            inicio,
-            fim,
+            filtro,
             cancellationToken);
 
         if (consultas.Count == 0)
@@ -74,7 +68,7 @@ public sealed class ExportacaoArquivoService : IExportacaoArquivoService
                 "Nenhuma marcação encontrada no período informado para exportação AFD.");
         }
 
-        var linhasConsulta = _mapper.Map<IReadOnlyList<AfdRegistroLinhaDto>>(consultas);
+        var linhasConsulta = _mapper.Map<List<AfdRegistroLinhaDto>>(consultas);
         var linhas = linhasConsulta
             .Select(l => new AfdRegistroLinhaDto
             {
@@ -91,13 +85,13 @@ public sealed class ExportacaoArquivoService : IExportacaoArquivoService
             CnpjEmpregador = cnpjAfd,
             NsrEmpregador = empregador.Nsr,
             RazaoSocial = empregador.RazaoSocial,
-            DataInicial = inicio,
-            DataFinal = fim,
+            DataInicial = filtro.DataInicial,
+            DataFinal = filtro.DataFinal,
             DataGeracao = DateTime.Now
         };
 
         var conteudo = _afdGerador.Gerar(linhas, cabecalho);
-        var nomeArquivo = $"AFD_{cnpjNormalizado}_{inicio:yyyyMMdd}_{fim:yyyyMMdd}.txt";
+        var nomeArquivo = $"AFD_{filtro.Cnpj}_{filtro.DataInicial:yyyyMMdd}_{filtro.DataFinal:yyyyMMdd}.txt";
 
         _logger.LogInformation(
             "Exportação AFD concluída com {QuantidadeRegistros} registro(s). Arquivo {NomeArquivo}",

@@ -5,7 +5,7 @@ namespace RegistrarPonto.Api.Application.DTOs.Marcacoes;
 /// </summary>
 public sealed class RegistrarMarcacaoResponse
 {
-    public Guid MarcacaoId { get; init; }
-    public DateTime DataMarcacao { get; init; }
-    public string Mensagem { get; init; } = string.Empty;
+    public Guid MarcacaoId { get; set; }
+    public DateTime DataMarcacao { get; set; }
+    public string Mensagem { get; set; } = string.Empty;
 }

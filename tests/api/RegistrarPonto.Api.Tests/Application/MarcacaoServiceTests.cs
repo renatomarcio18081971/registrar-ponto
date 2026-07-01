@@ -141,17 +141,23 @@ public sealed class MarcacaoServiceTests
 
         await Assert.ThrowsAsync<IdentificadorConflitanteException>(
             () => service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj));
+
+        Assert.Single(marcacaoRepository.Marcacoes);
+        Assert.Equal(TipoMarcacao.SaidaFinal, marcacaoRepository.Marcacoes[0].Tipo);
     }
 
     [Fact]
     public async Task RegistrarAsync_lanca_quando_empregado_nao_existe()
     {
+        var marcacaoRepository = new FakeMarcacaoRepository(DateTime.UtcNow);
         var service = new MarcacaoService(
             new FakeEmpregadoRepository(),
-            new FakeMarcacaoRepository(DateTime.UtcNow));
+            marcacaoRepository);
 
         await Assert.ThrowsAsync<EmpregadoNaoEncontradoException>(
             () => service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj));
+
+        Assert.Empty(marcacaoRepository.Marcacoes);
     }
 
     private static RegistrarMarcacaoRequest CriarRequest(Guid id, DateTime? dataMarcacao = null) => new()
@@ -210,10 +216,10 @@ public sealed class MarcacaoServiceTests
             CancellationToken cancellationToken = default)
             => Task.FromResult<Empregado?>(null);
 
-        public Task<IReadOnlyList<Empregado>> ListarAtivosPorCnpjAsync(
+        public Task<List<Empregado>> ListarAtivosPorCnpjAsync(
             string cnpj,
             CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Empregado>>([]);
+            => Task.FromResult<List<Empregado>>([]);
 
         public Task InserirAsync(Empregado empregado, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
@@ -251,11 +257,11 @@ public sealed class MarcacaoServiceTests
             return Task.FromResult(marcacao);
         }
 
-        public Task<IReadOnlyList<Marcacao>> ListarAtivasPorEmpregadoAsync(
+        public Task<List<Marcacao>> ListarAtivasPorEmpregadoAsync(
             Guid empregadoId,
             CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<Marcacao> marcacoes = Marcacoes
+            List<Marcacao> marcacoes = Marcacoes
                 .Where(m => m.EmpregadoId == empregadoId && !m.FlagExclusao)
                 .ToList();
 

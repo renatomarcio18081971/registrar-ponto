@@ -1,0 +1,4 @@
+﻿C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Domain\Common\EntityBase.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Domain\Entities\Empregado.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Domain\Entities\Marcacao.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Domain\Enums\TipoMarcacao.cs

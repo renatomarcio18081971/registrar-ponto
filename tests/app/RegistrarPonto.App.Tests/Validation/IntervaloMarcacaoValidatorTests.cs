@@ -43,6 +43,10 @@ public sealed class IntervaloMarcacaoValidatorTests
             }
         };
 
-        IntervaloMarcacaoValidator.Validar(agora, marcacoes);
+        // Act
+        var exception = Record.Exception(() => IntervaloMarcacaoValidator.Validar(agora, marcacoes));
+
+        // Assert
+        Assert.Null(exception); // garante que não houve exceção
     }
 }
