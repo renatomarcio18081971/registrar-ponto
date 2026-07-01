@@ -5,8 +5,8 @@
 /// </summary>
 public sealed class RenovarTokenResponse
 {
-    public Guid EmpregadoId { get; init; }
-    public string Mensagem { get; init; } = string.Empty;
-    public string Token { get; init; } = string.Empty;
+    public Guid EmpregadoId { get; set; }
+    public string Mensagem { get; set; } = string.Empty;
+    public string Token { get; set; } = string.Empty;
 }
 

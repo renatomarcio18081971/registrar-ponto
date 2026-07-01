@@ -24,6 +24,8 @@ public static class JwtServiceExtensions
 
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.AddSingleton<Services.JwtTokenService>();
+        services.AddSingleton<Application.Interfaces.IGeradorTokenJwt>(
+            sp => sp.GetRequiredService<Services.JwtTokenService>());
 
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

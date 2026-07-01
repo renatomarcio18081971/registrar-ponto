@@ -1,3 +1,5 @@
+using RegistrarPonto.Api.Application.DTOs.Exportacao;
+
 namespace RegistrarPonto.Api.Application.Interfaces;
 
 /// <summary>
@@ -9,10 +11,7 @@ public interface IExportacaoArquivoRepository
         string cnpj,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Models.Exportacao.MarcacaoAfdConsulta>> ListarMarcacoesParaAfdAsync(
-        string cpf,
-        string cnpj,
-        DateTime dataInicial,
-        DateTime dataFinal,
+    Task<List<Models.Exportacao.MarcacaoAfdConsulta>> ListarMarcacoesParaAfdAsync(
+        ExportacaoAfdFiltro filtro,
         CancellationToken cancellationToken = default);
 }

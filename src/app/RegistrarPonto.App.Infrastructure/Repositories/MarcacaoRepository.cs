@@ -109,7 +109,7 @@ public sealed class MarcacaoRepository(AppDatabase database) : IMarcacaoReposito
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(
+    public async Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(
         CancellationToken cancellationToken = default)
     {
         await database.InitializeAsync();

@@ -7,6 +7,6 @@ public sealed class CorsSettings
 {
     public const string SectionName = "Cors";
 
-    public string[] AllowedOrigins { get; init; } = [];
-    public bool AllowAnyOrigin { get; init; }
+    public string[] AllowedOrigins { get; set; } = [];
+    public bool AllowAnyOrigin { get; set; }
 }

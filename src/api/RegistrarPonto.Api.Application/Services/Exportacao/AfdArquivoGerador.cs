@@ -20,7 +20,7 @@ public sealed class AfdArquivoGerador : IFormatoArquivoGerador
 
     public string Formato => "AFD";
 
-    public byte[] Gerar(IReadOnlyList<AfdRegistroLinhaDto> registros, AfdCabecalhoParametros cabecalho)
+    public byte[] Gerar(List<AfdRegistroLinhaDto> registros, AfdCabecalhoParametros cabecalho)
     {
         ArgumentNullException.ThrowIfNull(registros);
         ArgumentNullException.ThrowIfNull(cabecalho);
@@ -152,7 +152,7 @@ public sealed class AfdArquivoGerador : IFormatoArquivoGerador
         return registro;
     }
 
-    private static void ValidarNsrs(IReadOnlyList<AfdRegistroLinhaDto> registros)
+    private static void ValidarNsrs(List<AfdRegistroLinhaDto> registros)
     {
         var nsrs = registros.Select(r => r.Nsr).ToList();
 

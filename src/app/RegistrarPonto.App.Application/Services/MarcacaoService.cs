@@ -128,7 +128,7 @@ public sealed class MarcacaoService(
     /// <summary>
     /// Lista o resumo diário das marcações de um empregado no período informado, da data mais recente para a mais antiga.
     /// </summary>
-    public async Task<IReadOnlyList<MarcacaoDiaResumo>> ListarResumoPorPeriodoAsync(
+    public async Task<List<MarcacaoDiaResumo>> ListarResumoPorPeriodoAsync(
         Guid empregadoId,
         DateTime dataInicio,
         DateTime dataFim)
@@ -143,7 +143,7 @@ public sealed class MarcacaoService(
             throw new ArgumentException("A data início não pode ser maior que a data fim.", nameof(dataInicio));
         }
 
-        var marcacoes = await marcacaoRepository.ListarPorEmpregadoEPeriodoAsync(empregadoId, dataInicio, dataFim);
+        var marcacoes = (await marcacaoRepository.ListarPorEmpregadoEPeriodoAsync(empregadoId, dataInicio, dataFim)).ToList();
         return AgruparMarcacoesPorDia(marcacoes);
     }
 
@@ -157,7 +157,7 @@ public sealed class MarcacaoService(
     /// <summary>
     /// Agrupa marcações por dia e verifica se os quatro tipos obrigatórios foram registrados.
     /// </summary>
-    private static IReadOnlyList<MarcacaoDiaResumo> AgruparMarcacoesPorDia(IEnumerable<Marcacao> marcacoes) =>
+    private static List<MarcacaoDiaResumo> AgruparMarcacoesPorDia(List<Marcacao> marcacoes) =>
         marcacoes
             .GroupBy(m => m.DataMarcacao.Date)
             .Select(grupo =>

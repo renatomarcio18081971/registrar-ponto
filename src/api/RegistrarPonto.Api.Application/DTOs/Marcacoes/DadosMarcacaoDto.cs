@@ -6,6 +6,6 @@ namespace RegistrarPonto.Api.Application.DTOs.Marcacoes;
 /// </summary>
 public sealed class DadosMarcacaoDto
 {
-    public double Latitude { get; init; }
-    public double Longitude { get; init; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
 }

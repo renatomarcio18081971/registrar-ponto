@@ -28,7 +28,7 @@ public sealed class MarcacaoController : ControllerBase
     /// </summary>
     [HttpGet("TodasMarcacoes")]
     //[Authorize(Policy = AuthorizationPolicies.EmpregadoValido)]
-    [ProducesResponseType(typeof(IReadOnlyList<MarcacaoDiaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<MarcacaoDiaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

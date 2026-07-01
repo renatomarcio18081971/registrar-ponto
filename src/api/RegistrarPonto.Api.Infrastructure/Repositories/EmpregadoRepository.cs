@@ -104,7 +104,7 @@ public sealed class EmpregadoRepository : IEmpregadoRepository
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Empregado>> ListarAtivosPorCnpjAsync(
+    public async Task<List<Empregado>> ListarAtivosPorCnpjAsync(
         string cnpj,
         CancellationToken cancellationToken = default)
     {

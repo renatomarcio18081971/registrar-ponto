@@ -1,0 +1,3 @@
+﻿C:\Projetos\dotnet\registrar-ponto\src\contracts\RegistrarPonto.Contracts\Enums\TipoMarcacaoSync.cs
+C:\Projetos\dotnet\registrar-ponto\src\contracts\RegistrarPonto.Contracts\Sync\EmpregadoSyncDto.cs
+C:\Projetos\dotnet\registrar-ponto\src\contracts\RegistrarPonto.Contracts\Sync\MarcacaoSyncDto.cs

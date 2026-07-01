@@ -1,3 +1,4 @@
+using RegistrarPonto.Api.Application.DTOs.Exportacao;
 using RegistrarPonto.Api.Application.Helpers;
 using RegistrarPonto.Api.Domain.Exceptions;
 
@@ -10,7 +11,20 @@ public static class ExportacaoAfdValidator
 {
     private const string SufixoMensagemExportacaoAfd = " para exportar o arquivo AFD.";
 
-    public static (string Cpf, string Cnpj, DateTime DataInicial, DateTime DataFinal) Validar(
+    public static ExportacaoAfdFiltro Validar(ExportarArquivoAfdRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var (cpf, cnpj, dataInicial, dataFinal) = ValidarParametros(
+            request.Cpf,
+            request.Cnpj,
+            request.DataInicial,
+            request.DataFinal);
+
+        return new ExportacaoAfdFiltro(cpf, cnpj, dataInicial, dataFinal);
+    }
+
+    private static (string Cpf, string Cnpj, DateTime DataInicial, DateTime DataFinal) ValidarParametros(
         string? cpf,
         string? cnpj,
         DateTime? dataInicial,
