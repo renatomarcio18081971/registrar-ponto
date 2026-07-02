@@ -1,4 +1,4 @@
-# Build stage
+﻿# Build stage
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 
@@ -19,7 +19,7 @@ RUN rm -f api/RegistrarPonto.Api/Controllers/UsuarioController.cs \
 WORKDIR /src/api/RegistrarPonto.Api
 RUN dotnet publish "RegistrarPonto.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-# Runtime stage
+# Runtime stage — HTTP interno na porta 8080; HTTPS é terminado pelo Nginx (docker-compose).
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
 WORKDIR /app
 

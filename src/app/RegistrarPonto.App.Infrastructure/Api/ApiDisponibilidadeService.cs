@@ -29,9 +29,9 @@ public sealed class ApiDisponibilidadeService : IApiDisponibilidadeService
 
     public async Task GarantirApiAcessivelAsync(CancellationToken cancellationToken = default)
     {
-        if (!_conectividadeService.PossuiInternet())
+        if (!_conectividadeService.PossuiRedeLocalParaApi())
         {
-            throw PerfilSalvamentoDisponibilidade.CriarExcecaoIndisponivel();
+            throw PerfilSalvamentoDisponibilidade.CriarExcecaoRedeLocalIndisponivel();
         }
 
         try
@@ -42,7 +42,7 @@ public sealed class ApiDisponibilidadeService : IApiDisponibilidadeService
                 throw PerfilSalvamentoDisponibilidade.CriarExcecaoIndisponivel();
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
         {
             throw PerfilSalvamentoDisponibilidade.CriarExcecaoIndisponivel();
         }

@@ -9,10 +9,26 @@ $publishDir = Join-Path $root "src\app\RegistrarPonto.App\bin\Release\net9.0-and
 $artifactsDir = Join-Path $root "artifacts"
 $buildStarted = Get-Date
 
+# Release nao deve embutir certificado de debug local.
+$certRawDir = Join-Path $root "src\app\RegistrarPonto.App\Platforms\Android\Resources\raw"
+foreach ($file in @("server", "server.crt")) {
+    $path = Join-Path $certRawDir $file
+    if (Test-Path $path) {
+        Remove-Item $path -Force
+        Write-Host "Removido certificado de debug antes do build Release: $path" -ForegroundColor DarkGray
+    }
+}
+
 Write-Host "Restaurando dependencias..." -ForegroundColor Cyan
 dotnet restore $project
 if ($LASTEXITCODE -ne 0) {
     throw "Falha ao restaurar pacotes (exit code $LASTEXITCODE)."
+}
+
+Write-Host "Limpando build anterior..." -ForegroundColor Cyan
+dotnet clean $project -c Release -f net9.0-android --verbosity quiet
+if ($LASTEXITCODE -ne 0) {
+    throw "Falha ao limpar build Release (exit code $LASTEXITCODE)."
 }
 
 Write-Host "Publicando APK Release..." -ForegroundColor Cyan

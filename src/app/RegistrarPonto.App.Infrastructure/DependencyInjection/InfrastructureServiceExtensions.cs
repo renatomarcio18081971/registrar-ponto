@@ -34,11 +34,20 @@ public static class InfrastructureServiceExtensions
             }
         });
 
-        services.AddHttpClient<IAutenticacaoService, ApiAutenticacaoService>();
-        services.AddHttpClient<IPontoRegistroService, ApiPontoRegistroService>();
-        services.AddHttpClient<IApiDisponibilidadeService, ApiDisponibilidadeService>();
+        services.AddHttpClient<IAutenticacaoService, ApiAutenticacaoService>()
+            .ConfigureApiHttpHandler();
+        services.AddHttpClient<IPontoRegistroService, ApiPontoRegistroService>()
+            .ConfigureApiHttpHandler();
+        services.AddHttpClient<IApiDisponibilidadeService, ApiDisponibilidadeService>()
+            .ConfigureApiHttpHandler();
 
         return services;
     }
+
+    private static IHttpClientBuilder ConfigureApiHttpHandler(this IHttpClientBuilder builder) =>
+        builder.ConfigurePrimaryHttpMessageHandler(static () => new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = ApiLocalSslPolicy.ValidarCertificado
+        });
 }
 

@@ -5,8 +5,8 @@ services:
       dockerfile: src/api/RegistrarPonto.Api/Dockerfile
     container_name: registrarponto-api
     restart: unless-stopped
-    ports:
-      - "9080:8080"
+    expose:
+      - "8080"
     env_file:
       - .env.docker
     environment:
@@ -20,6 +20,28 @@ services:
       timeout: 5s
       retries: 3
       start_period: 25s
+    networks:
+      - registrarponto
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: registrarponto-nginx
+    restart: unless-stopped
+    ports:
+      - "443:443"
+      - "9080:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/certs:/etc/nginx/certs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - registrarponto
+
+networks:
+  registrarponto:
+    driver: bridge
 
 volumes:
   api_logs:

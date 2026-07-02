@@ -274,7 +274,11 @@ public class MarcacaoServiceSincronizacaoTests
 
         public bool PossuiInternetResult { get; set; } = true;
 
+        public bool PossuiRedeLocalParaApiResult { get; set; } = true;
+
         public bool PossuiInternet() => PossuiInternetResult;
+
+        public bool PossuiRedeLocalParaApi() => PossuiRedeLocalParaApiResult;
     }
 
     private sealed class PontoRegistroServiceFake : IPontoRegistroService
