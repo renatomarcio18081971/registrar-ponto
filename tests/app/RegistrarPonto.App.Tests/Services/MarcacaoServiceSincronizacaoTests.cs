@@ -88,7 +88,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             empregadoRepository,
             new PontoRegistroServiceFake(dataServidor),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new ConectividadeServiceFake { PossuiInternetResult = true },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -109,7 +110,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             new EmpregadoRepositoryFake(empregado),
             new PontoRegistroServiceFake(),
-            new ConectividadeServiceFake { PossuiInternetResult = false });
+            new ConectividadeServiceFake { PossuiInternetResult = false },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -150,7 +152,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             new EmpregadoRepositoryFake(empregado),
             new PontoRegistroServiceFake(new DateTime(2026, 6, 23, 12, 30, 0)),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new ConectividadeServiceFake { PossuiInternetResult = true },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -262,6 +265,12 @@ public class MarcacaoServiceSincronizacaoTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult<List<Marcacao>>(
                 Marcacoes.Where(m => !m.SincronizadaComApi).OrderBy(m => m.DataMarcacao).ToList());
+    }
+
+    private sealed class EmpregadoApiSincronizacaoServiceFake : IEmpregadoApiSincronizacaoService
+    {
+        public Task GarantirEmpregadoNaApiAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 
     private sealed class ConectividadeServiceFake : IConectividadeService

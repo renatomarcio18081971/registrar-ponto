@@ -20,6 +20,9 @@ public static class InfrastructureServiceExtensions
         services.AddSingleton<IAppDatabaseInitializer>(sp => sp.GetRequiredService<AppDatabase>());
         services.AddSingleton<IEmpregadoRepository, EmpregadoRepository>();
         services.AddSingleton<IMarcacaoRepository, MarcacaoRepository>();
+        services.AddSingleton<IEmpregadoApiSincronizacaoService, EmpregadoApiSincronizacaoService>();
+
+        services.AddSingleton<IApiHttpMessageHandlerFactory, DefaultApiHttpMessageHandlerFactory>();
 
         services.Configure<ApiOptions>(configuration.GetSection(ApiOptions.SectionName));
         services.PostConfigure<ApiOptions>(options =>
@@ -45,9 +48,7 @@ public static class InfrastructureServiceExtensions
     }
 
     private static IHttpClientBuilder ConfigureApiHttpHandler(this IHttpClientBuilder builder) =>
-        builder.ConfigurePrimaryHttpMessageHandler(static () => new HttpClientHandler
-        {
-            ServerCertificateCustomValidationCallback = ApiLocalSslPolicy.ValidarCertificado
-        });
+        builder.ConfigurePrimaryHttpMessageHandler(sp =>
+            sp.GetRequiredService<IApiHttpMessageHandlerFactory>().Create());
 }
 

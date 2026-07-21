@@ -21,27 +21,17 @@ services:
       retries: 3
       start_period: 25s
     networks:
-      - registrarponto
-
-  nginx:
-    image: nginx:1.27-alpine
-    container_name: registrarponto-nginx
-    restart: unless-stopped
-    ports:
-      - "443:443"
-      - "9080:80"
-    volumes:
-      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./docker/certs:/etc/nginx/certs:ro
-    depends_on:
-      api:
-        condition: service_healthy
-    networks:
-      - registrarponto
+      - apps-gateway
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.registrarponto.rule=Host(`129.121.32.87`)"
+      - "traefik.http.routers.registrarponto.entrypoints=websecure"
+      - "traefik.http.routers.registrarponto.tls.certresolver=myresolver"
+      - "traefik.http.services.registrarponto.loadbalancer.server.port=8080"
 
 networks:
-  registrarponto:
-    driver: bridge
+  apps-gateway:
+    external: true
 
 volumes:
   api_logs:

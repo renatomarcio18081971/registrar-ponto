@@ -160,8 +160,8 @@
     <Property Name="sonaranalyzer-vbnet.pluginKey">vbnet</Property>
     <Property Name="sonar.java.jvmframeworkconfig.activate">true</Property>
     <Property Name="sonar.updatecenter.url">https://downloads.sonarsource.com/sonarqube/update/update-center.properties</Property>
-    <Property Name="sonar.core.id">147B411E-AZ8YwvtmDft3p1kAQZa_</Property>
-    <Property Name="sonar.core.startTime">01/07/2026 06:53:59</Property>
+    <Property Name="sonar.core.id">147B411E-AZ89HDnUH0RX8xvSlcce</Property>
+    <Property Name="sonar.core.startTime">08/07/2026 07:56:18</Property>
   </ServerSettings>
   <LocalSettings>
     <Property Name="sonar.host.url">http://192.168.18.70:9000</Property>

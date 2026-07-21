@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Headers;
+﻿using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -135,10 +136,18 @@ public sealed class ApiAutenticacaoService : IAutenticacaoService
         _tokenStore.LimparToken();
     }
 
-    public Task GarantirTokenAsync(Empregado empregado, CancellationToken cancellationToken = default)
+    public async Task GarantirTokenAsync(Empregado empregado, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(empregado);
-        return RenovarTokenAsync(empregado, cancellationToken);
+
+        try
+        {
+            await RenovarTokenAsync(empregado, cancellationToken);
+        }
+        catch (ApiIntegrationException ex) when (ex.StatusCode == (int)HttpStatusCode.Unauthorized)
+        {
+            await AtivarAsync(empregado, cancellationToken);
+        }
     }
 
     private Guid ObterDeviceId(Empregado empregado) =>

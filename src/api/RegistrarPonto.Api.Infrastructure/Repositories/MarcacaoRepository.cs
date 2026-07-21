@@ -121,6 +121,53 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
         return marcacao;
     }
 
+    /// <inheritdoc />
+    public async Task<Marcacao> ReativarAsync(
+        Guid id,
+        Guid empregadoId,
+        TipoMarcacao tipo,
+        double latitude,
+        double longitude,
+        DateTime? dataMarcacao,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        const string sqlUpdate = """
+            UPDATE marcacoes
+            SET empregado_id = @EmpregadoId,
+                tipo = @Tipo,
+                latitude = @Latitude,
+                longitude = @Longitude,
+                data_marcacao = COALESCE(@DataMarcacao, NOW()),
+                observacao = '',
+                data_exclusao = NULL,
+                flag_exclusao = 0
+            WHERE id = @Id;
+            """;
+
+        await connection.ExecuteAsync(
+            new CommandDefinition(
+                sqlUpdate,
+                new
+                {
+                    Id = id.ToString(),
+                    EmpregadoId = empregadoId.ToString(),
+                    Tipo = (int)tipo,
+                    latitude,
+                    longitude,
+                    DataMarcacao = dataMarcacao is null
+                        ? (DateTime?)null
+                        : MarcacaoDataMarcacaoHelper.Normalizar(dataMarcacao.Value)
+                },
+                cancellationToken: cancellationToken));
+
+        var reativada = await ObterPorIdAsync(id, cancellationToken)
+            ?? throw new InvalidOperationException("Marcação não encontrada após reativação.");
+
+        return reativada;
+    }
+
     private static Marcacao MapearParaDominio(MarcacaoRecord registro) => new()
     {
         Id = registro.Id,

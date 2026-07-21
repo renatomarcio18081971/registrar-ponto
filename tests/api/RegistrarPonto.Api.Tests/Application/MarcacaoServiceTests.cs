@@ -120,6 +120,35 @@ public sealed class MarcacaoServiceTests
     }
 
     [Fact]
+    public async Task RegistrarAsync_reativa_marcacao_excluida_logicamente()
+    {
+        var empregadoId = Guid.NewGuid();
+        var empregadoRepository = new FakeEmpregadoRepository(new Empregado
+        {
+            Id = empregadoId,
+            Cpf = Cpf,
+            CnpjEmpregador = Cnpj
+        });
+        var marcacaoRepository = new FakeMarcacaoRepository(DateTime.UtcNow);
+        marcacaoRepository.Marcacoes.Add(new Marcacao
+        {
+            Id = MarcacaoId,
+            EmpregadoId = empregadoId,
+            Tipo = TipoMarcacao.Entrada,
+            Latitude = -23.5,
+            Longitude = -46.6,
+            FlagExclusao = true
+        });
+
+        var service = new MarcacaoService(empregadoRepository, marcacaoRepository);
+        var resposta = await service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj);
+
+        Assert.Equal(MarcacaoId, resposta.MarcacaoId);
+        Assert.Equal("Marcação reativada com sucesso.", resposta.Mensagem);
+        Assert.False(marcacaoRepository.Marcacoes[0].FlagExclusao);
+    }
+
+    [Fact]
     public async Task RegistrarAsync_lanca_quando_id_existe_com_dados_diferentes()
     {
         var empregadoId = Guid.NewGuid();
@@ -275,6 +304,26 @@ public sealed class MarcacaoServiceTests
             marcacao.DataMarcacao = marcacao.DataMarcacao == default ? _dataServidor : marcacao.DataMarcacao;
             marcacao.DataInclusao = _dataServidor;
             Marcacoes.Add(marcacao);
+            return Task.FromResult(marcacao);
+        }
+
+        public Task<Marcacao> ReativarAsync(
+            Guid id,
+            Guid empregadoId,
+            TipoMarcacao tipo,
+            double latitude,
+            double longitude,
+            DateTime? dataMarcacao,
+            CancellationToken cancellationToken = default)
+        {
+            var marcacao = Marcacoes.First(m => m.Id == id);
+            marcacao.EmpregadoId = empregadoId;
+            marcacao.Tipo = tipo;
+            marcacao.Latitude = latitude;
+            marcacao.Longitude = longitude;
+            marcacao.DataMarcacao = dataMarcacao ?? _dataServidor;
+            marcacao.FlagExclusao = false;
+            marcacao.DataExclusao = null;
             return Task.FromResult(marcacao);
         }
     }

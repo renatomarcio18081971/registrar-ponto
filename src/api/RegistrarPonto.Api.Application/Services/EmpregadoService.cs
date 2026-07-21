@@ -54,7 +54,7 @@ public sealed class EmpregadoService : IEmpregadoService
                 cercaVirtualNormalizada,
                 deviceIdNormalizado);
 
-            if (!EmpregadoCorresponde(existentePorId, dadosAtivacao))
+            if (IdentidadeConflita(existentePorId, dadosAtivacao))
             {
                 throw new IdentificadorConflitanteException();
             }
@@ -62,6 +62,17 @@ public sealed class EmpregadoService : IEmpregadoService
             if (existentePorId.FlagExclusao)
             {
                 throw new EmpregadoJaCadastradoException(cpfNormalizado, cnpjNormalizado);
+            }
+
+            if (!EmpregadoCorresponde(existentePorId, dadosAtivacao))
+            {
+                AtualizarEmpregado(existentePorId, dadosAtivacao);
+                await _empregadoRepository.AtualizarAsync(existentePorId, cancellationToken);
+
+                return CriarRespostaAtivacao(
+                    existentePorId.Id,
+                    "Perfil atualizado na API.",
+                    dadosAtivacao);
             }
 
             return CriarRespostaAtivacao(
@@ -234,6 +245,20 @@ public sealed class EmpregadoService : IEmpregadoService
         double Longitude,
         int CercaVirtual,
         Guid DeviceId);
+
+    private static bool IdentidadeConflita(Empregado empregado, DadosAtivacaoEmpregado dados) =>
+        empregado.Cpf != dados.Cpf
+        || empregado.PisPasep != dados.PisPasep
+        || empregado.CnpjEmpregador != dados.Cnpj;
+
+    private static void AtualizarEmpregado(Empregado empregado, DadosAtivacaoEmpregado dados)
+    {
+        empregado.Nome = dados.Nome;
+        empregado.Latitude = dados.Latitude;
+        empregado.Longitude = dados.Longitude;
+        empregado.CercaVirtual = dados.CercaVirtual;
+        empregado.DeviceId = dados.DeviceId;
+    }
 
     private static bool EmpregadoCorresponde(Empregado empregado, DadosAtivacaoEmpregado dados) =>
         empregado.Nome == dados.Nome

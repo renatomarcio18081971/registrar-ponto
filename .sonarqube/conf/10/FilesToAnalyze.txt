@@ -1,6 +1,6 @@
 ﻿C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\Resources\values\colors.xml
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\Resources\values\styles.xml
-C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\Resources\xml\network_security_config.xml
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\Config\network_security_config.xml
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\App.xaml.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\AppShell.xaml.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Configuration\AppSettingsConfigurationExtensions.cs
@@ -12,19 +12,18 @@ C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Helpers\Geolocaliz
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Helpers\NomeFormatHelper.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\MauiProgram.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Navigation\Routes.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\AndroidWifiNetworkBinder.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\MainActivity.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\MainApplication.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\AlertaDialogService.cs
-C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\AppCrashReporter.cs
-C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\AppFileLogger.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\ConfirmacaoDialogService.cs
-C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\FileLoggerProvider.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\IAlertaDialogService.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\IConfirmacaoDialogService.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\MarcacaoSincronizacaoCoordenador.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\MauiConectividadeService.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\MauiDatabasePathProvider.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\MauiDeviceIdProvider.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\ModalNavigator.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\PreferencesApiTokenStore.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\ShellNavigationService.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Services\TipoAlerta.cs
@@ -53,6 +52,7 @@ C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Views\MarcacaoPont
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Views\MarcacoesPage.xaml
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Views\PerfilPage.xaml
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\AndroidManifest.xml
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\Android\Resources\raw\.gitkeep
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\iOS\Info.plist
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\iOS\Resources\PrivacyInfo.xcprivacy
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App\Platforms\MacCatalyst\Entitlements.plist
