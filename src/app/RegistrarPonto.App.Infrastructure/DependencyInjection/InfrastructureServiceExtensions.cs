@@ -38,11 +38,14 @@ public static class InfrastructureServiceExtensions
         });
 
         services.AddHttpClient<IAutenticacaoService, ApiAutenticacaoService>()
-            .ConfigureApiHttpHandler();
+            .ConfigureApiHttpHandler()
+            .ConfigureApiHttpTimeout();
         services.AddHttpClient<IPontoRegistroService, ApiPontoRegistroService>()
-            .ConfigureApiHttpHandler();
+            .ConfigureApiHttpHandler()
+            .ConfigureApiHttpTimeout();
         services.AddHttpClient<IApiDisponibilidadeService, ApiDisponibilidadeService>()
-            .ConfigureApiHttpHandler();
+            .ConfigureApiHttpHandler()
+            .ConfigureApiHttpTimeout();
 
         return services;
     }
@@ -50,5 +53,8 @@ public static class InfrastructureServiceExtensions
     private static IHttpClientBuilder ConfigureApiHttpHandler(this IHttpClientBuilder builder) =>
         builder.ConfigurePrimaryHttpMessageHandler(sp =>
             sp.GetRequiredService<IApiHttpMessageHandlerFactory>().Create());
+
+    private static IHttpClientBuilder ConfigureApiHttpTimeout(this IHttpClientBuilder builder) =>
+        builder.ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(15));
 }
 
