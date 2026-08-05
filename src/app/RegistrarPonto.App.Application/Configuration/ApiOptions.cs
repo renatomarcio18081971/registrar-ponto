@@ -7,5 +7,5 @@ public sealed class ApiOptions
 {
     public const string SectionName = "Api";
 
-    public string BaseUrl { get; set; } = "https://129.121.32.87";
+    public string BaseUrl { get; set; } = "https://nexustime.cyberconsultoria.com.br";
 }

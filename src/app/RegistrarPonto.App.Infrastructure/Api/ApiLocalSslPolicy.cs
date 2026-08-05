@@ -4,7 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace RegistrarPonto.Infrastructure.Api;
 
 /// <summary>
-/// Aceita certificado autoassinado da API (IP público ou LAN). Hosts com CA pública continuam validando normalmente.
+/// Aceita certificado autoassinado só em IP legado/LAN/localhost. Domínio com CA pública (ex.: Let's Encrypt) valida normalmente.
 /// </summary>
 public static class ApiLocalSslPolicy
 {

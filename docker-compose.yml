@@ -24,7 +24,7 @@ services:
       - apps-gateway
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.registrarponto.rule=Host(`129.121.32.87`)"
+      - "traefik.http.routers.registrarponto.rule=Host(`nexustime.cyberconsultoria.com.br`)"
       - "traefik.http.routers.registrarponto.entrypoints=websecure"
       - "traefik.http.routers.registrarponto.tls.certresolver=myresolver"
       - "traefik.http.services.registrarponto.loadbalancer.server.port=8080"
