@@ -9,5 +9,5 @@ public interface IFormatoArquivoGerador
 {
     string Formato { get; }
 
-    byte[] Gerar(IReadOnlyList<AfdRegistroLinhaDto> registros, AfdCabecalhoParametros cabecalho);
+    byte[] Gerar(List<AfdRegistroLinhaDto> registros, AfdCabecalhoParametros cabecalho);
 }

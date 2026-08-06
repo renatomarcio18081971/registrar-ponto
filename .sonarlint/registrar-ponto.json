@@ -1,0 +1,4 @@
+{
+    "sonarQubeUri": "http://192.168.18.70:9000",
+    "projectKey": "registrar-ponto"
+}

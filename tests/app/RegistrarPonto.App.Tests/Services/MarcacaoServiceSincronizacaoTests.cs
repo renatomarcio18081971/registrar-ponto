@@ -16,13 +16,11 @@ public class MarcacaoServiceSincronizacaoTests
         var empregado = CriarEmpregado();
         var empregadoRepository = new EmpregadoRepositoryFake(empregado);
         var marcacaoRepository = new MarcacaoRepositoryFake();
-        var conectividade = new ConectividadeServiceFake { PossuiInternetResult = false };
 
         var service = new MarcacaoService(
             marcacaoRepository,
             empregadoRepository,
-            new PontoRegistroServiceFake(),
-            conectividade);
+            new PontoRegistroServiceFake());
 
         var resultado = await service.RegistrarComSincronizacaoAsync(CriarMarcacao(empregado.Id));
 
@@ -32,28 +30,30 @@ public class MarcacaoServiceSincronizacaoTests
     }
 
     [Fact]
-    public async Task RegistrarComSincronizacaoAsync_DeveSincronizarNaHora_QuandoOnline()
+    public async Task RegistrarComSincronizacaoAsync_DeveSalvarLocalmente_QuandoOnline()
     {
         var empregado = CriarEmpregado();
         var empregadoRepository = new EmpregadoRepositoryFake(empregado);
         var marcacaoRepository = new MarcacaoRepositoryFake();
-        var dataServidor = new DateTime(2026, 6, 23, 9, 0, 0);
+        var dataMarcacao = new DateTime(2026, 6, 23, 10, 0, 0);
 
         var service = new MarcacaoService(
             marcacaoRepository,
             empregadoRepository,
-            new PontoRegistroServiceFake(dataServidor),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new PontoRegistroServiceFake(DateTime.UtcNow));
 
-        var resultado = await service.RegistrarComSincronizacaoAsync(CriarMarcacao(empregado.Id));
+        var marcacao = CriarMarcacao(empregado.Id);
+        marcacao.DataMarcacao = dataMarcacao;
+        var resultado = await service.RegistrarComSincronizacaoAsync(marcacao);
 
-        Assert.True(resultado.SincronizadaOnline);
-        Assert.True(resultado.Marcacao.SincronizadaComApi);
-        Assert.Equal(dataServidor, resultado.Marcacao.DataMarcacao);
+        Assert.False(resultado.SincronizadaOnline);
+        Assert.False(resultado.Marcacao.SincronizadaComApi);
+        Assert.Equal(dataMarcacao, resultado.Marcacao.DataMarcacao);
+        Assert.Single(marcacaoRepository.Marcacoes);
     }
 
     [Fact]
-    public async Task RegistrarComSincronizacaoAsync_DeveSalvarOffline_QuandoFalhaDeRede()
+    public async Task RegistrarComSincronizacaoAsync_DeveSalvarLocalmente_QuandoFalhaDeRede()
     {
         var empregado = CriarEmpregado();
         var empregadoRepository = new EmpregadoRepositoryFake(empregado);
@@ -62,8 +62,7 @@ public class MarcacaoServiceSincronizacaoTests
         var service = new MarcacaoService(
             marcacaoRepository,
             empregadoRepository,
-            new PontoRegistroServiceFake(falhaRede: true),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new PontoRegistroServiceFake(falhaRede: true));
 
         var resultado = await service.RegistrarComSincronizacaoAsync(CriarMarcacao(empregado.Id));
 
@@ -76,24 +75,27 @@ public class MarcacaoServiceSincronizacaoTests
     public async Task SincronizarPendentesAsync_DeveMarcarComoSincronizada_AposEnvio()
     {
         var empregado = CriarEmpregado();
+        var dataMarcacaoOriginal = new DateTime(2026, 6, 23, 10, 0, 0);
         var marcacaoPendente = CriarMarcacao(empregado.Id);
+        marcacaoPendente.DataMarcacao = dataMarcacaoOriginal;
         marcacaoPendente.SincronizadaComApi = false;
 
         var empregadoRepository = new EmpregadoRepositoryFake(empregado);
         var marcacaoRepository = new MarcacaoRepositoryFake(marcacaoPendente);
-        var dataServidor = new DateTime(2026, 6, 23, 12, 30, 0);
+        var dataServidor = new DateTime(2026, 6, 23, 17, 30, 0);
 
         var sincronizacao = new MarcacaoSincronizacaoService(
             marcacaoRepository,
             empregadoRepository,
             new PontoRegistroServiceFake(dataServidor),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new ConectividadeServiceFake { PossuiInternetResult = true },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
         Assert.Equal(1, sincronizadas);
         Assert.True(marcacaoRepository.Marcacoes[0].SincronizadaComApi);
-        Assert.Equal(dataServidor, marcacaoRepository.Marcacoes[0].DataMarcacao);
+        Assert.Equal(dataMarcacaoOriginal, marcacaoRepository.Marcacoes[0].DataMarcacao);
     }
 
     [Fact]
@@ -108,7 +110,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             new EmpregadoRepositoryFake(empregado),
             new PontoRegistroServiceFake(),
-            new ConectividadeServiceFake { PossuiInternetResult = false });
+            new ConectividadeServiceFake { PossuiInternetResult = false },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -128,8 +131,7 @@ public class MarcacaoServiceSincronizacaoTests
         var service = new MarcacaoService(
             marcacaoRepository,
             empregadoRepository,
-            pontoRegistro,
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            pontoRegistro);
 
         var resultado = await service.RegistrarComSincronizacaoAsync(CriarMarcacao(empregado.Id));
 
@@ -150,7 +152,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             new EmpregadoRepositoryFake(empregado),
             new PontoRegistroServiceFake(new DateTime(2026, 6, 23, 12, 30, 0)),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new ConectividadeServiceFake { PossuiInternetResult = true },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -235,6 +238,20 @@ public class MarcacaoServiceSincronizacaoTests
         public Task<IEnumerable<Marcacao>> ListarPorEmpregadoAsync(Guid empregadoId) =>
             Task.FromResult<IEnumerable<Marcacao>>(Marcacoes.Where(m => m.EmpregadoId == empregadoId));
 
+        public Task<Marcacao?> ObterUltimaMarcacaoDoDiaAsync(
+            Guid empregadoId,
+            DateTime dataReferencia,
+            Guid marcacaoIdIgnorar = default)
+        {
+            var ultima = Marcacoes
+                .Where(m => m.EmpregadoId == empregadoId
+                            && m.Id != marcacaoIdIgnorar
+                            && m.DataMarcacao.Date == dataReferencia.Date)
+                .MaxBy(m => m.DataMarcacao);
+
+            return Task.FromResult(ultima);
+        }
+
         public Task<IEnumerable<Marcacao>> ListarPorEmpregadoEPeriodoAsync(
             Guid empregadoId,
             DateTime dataInicio,
@@ -244,19 +261,33 @@ public class MarcacaoServiceSincronizacaoTests
                 && m.DataMarcacao.Date >= dataInicio.Date
                 && m.DataMarcacao.Date <= dataFim.Date));
 
-        public Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(
+        public Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(
             CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Marcacao>>(
+            Task.FromResult<List<Marcacao>>(
                 Marcacoes.Where(m => !m.SincronizadaComApi).OrderBy(m => m.DataMarcacao).ToList());
+    }
+
+    private sealed class EmpregadoApiSincronizacaoServiceFake : IEmpregadoApiSincronizacaoService
+    {
+        public Task GarantirEmpregadoNaApiAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 
     private sealed class ConectividadeServiceFake : IConectividadeService
     {
-        public event EventHandler? ConectividadeAlterada;
+        public event EventHandler? ConectividadeAlterada
+        {
+            add { }
+            remove { }
+        }
 
         public bool PossuiInternetResult { get; set; } = true;
 
+        public bool PossuiRedeLocalParaApiResult { get; set; } = true;
+
         public bool PossuiInternet() => PossuiInternetResult;
+
+        public bool PossuiRedeLocalParaApi() => PossuiRedeLocalParaApiResult;
     }
 
     private sealed class PontoRegistroServiceFake : IPontoRegistroService

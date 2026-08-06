@@ -79,6 +79,38 @@ public class CercaVirtualValidatorTests
     }
 
     [Fact]
+    public void EstaDentroDaCerca_DevePermitir_QuandoDistanciaForIgualAoRaio()
+    {
+        const double latitude = -23.550520;
+        const double longitude = -46.633308;
+        var empregado = CriarEmpregadoComCerca(latitude, longitude, 10);
+
+        // Ponto a aproximadamente 10 metros ao norte do centro.
+        var resultado = CercaVirtualValidator.EstaDentroDaCerca(empregado, -23.550430, longitude);
+
+        Assert.True(resultado);
+    }
+
+    [Fact]
+    public void EstaDentroDaCerca_DevePermitir_QuandoPrecisaoGpsCompensarDistanciaLevementeMaiorQueORaio()
+    {
+        const double latitude = -23.550520;
+        const double longitude = -46.633308;
+        var empregado = CriarEmpregadoComCerca(latitude, longitude, 10);
+
+        var distancia = CercaVirtualValidator.CalcularDistanciaMetros(latitude, longitude, -23.550430, longitude);
+        Assert.True(distancia > 10);
+
+        var resultado = CercaVirtualValidator.EstaDentroDaCerca(
+            empregado,
+            -23.550430,
+            longitude,
+            precisaoGpsMetros: distancia - 10 + 0.5);
+
+        Assert.True(resultado);
+    }
+
+    [Fact]
     public void EstaDentroDaCerca_DeveBloquear_QuandoGpsRetornarCoordenadasInvalidas()
     {
         var empregado = CriarEmpregadoComCerca(-23.550520, -46.633308, 150);

@@ -22,10 +22,16 @@ public interface IMarcacaoRepository
     /// <summary>Lista todas as marcações de um empregado, da mais recente para a mais antiga.</summary>
     Task<IEnumerable<Marcacao>> ListarPorEmpregadoAsync(Guid empregadoId);
 
+    /// <summary>Retorna a marcação mais recente do empregado no dia informado.</summary>
+    Task<Marcacao?> ObterUltimaMarcacaoDoDiaAsync(
+        Guid empregadoId,
+        DateTime dataReferencia,
+        Guid marcacaoIdIgnorar = default);
+
     /// <summary>Lista marcações de um empregado dentro de um intervalo de datas (inclusive).</summary>
     Task<IEnumerable<Marcacao>> ListarPorEmpregadoEPeriodoAsync(Guid empregadoId, DateTime dataInicio, DateTime dataFim);
 
     /// <summary>Lista marcações ainda não confirmadas pela API.</summary>
-    Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(CancellationToken cancellationToken = default);
+    Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(CancellationToken cancellationToken = default);
 }
 

@@ -28,7 +28,7 @@ public sealed class MarcacaoController : ControllerBase
     /// </summary>
     [HttpGet("TodasMarcacoes")]
     //[Authorize(Policy = AuthorizationPolicies.EmpregadoValido)]
-    [ProducesResponseType(typeof(IReadOnlyList<MarcacaoDiaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<MarcacaoDiaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -47,7 +47,7 @@ public sealed class MarcacaoController : ControllerBase
     }
 
     /// <summary>
-    /// Registra uma marcação de ponto com data/hora do servidor de banco de dados.
+    /// Registra uma marcação de ponto usando a data/hora informada pelo app ou, se omitida, a do servidor.
     /// </summary>
     [HttpPost("Registrar")]
     [Authorize(Policy = AuthorizationPolicies.EmpregadoValido)]

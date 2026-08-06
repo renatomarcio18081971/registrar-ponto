@@ -1,4 +1,5 @@
-﻿using RegistrarPonto.Application.Abstractions;
+﻿using RegistrarPonto.Application.Exceptions;
+using RegistrarPonto.Application.Abstractions;
 using RegistrarPonto.Application.Repositories;
 using RegistrarPonto.Application.Services;
 using RegistrarPonto.Application.Validation;
@@ -33,8 +34,7 @@ public class MarcacaoServiceCercaVirtualTests
         var service = new MarcacaoService(
             marcacaoRepository,
             empregadoRepository,
-            new PontoRegistroServiceFake(),
-            new ConectividadeServiceFake());
+            new PontoRegistroServiceFake());
 
         var marcacao = new Marcacao
         {
@@ -44,11 +44,50 @@ public class MarcacaoServiceCercaVirtualTests
             Longitude = -46.633308
         };
 
-        var excecao = await Assert.ThrowsAsync<InvalidOperationException>(
+        var excecao = await Assert.ThrowsAsync<CercaVirtualInvalidaException>(
             () => service.RegistrarAsync(marcacao));
 
         Assert.Equal(CercaVirtualValidator.MensagemForaDosLimites, excecao.Message);
         Assert.Empty(marcacaoRepository.Marcacoes);
+    }
+
+    [Fact]
+    public async Task RegistrarAsync_DeveRegistrar_QuandoEmpregadoEstiverDentroDaCercaVirtualDeDezMetros()
+    {
+        var empregadoId = Guid.NewGuid();
+        const double latitude = -23.550520;
+        const double longitude = -46.633308;
+        var empregado = new Empregado
+        {
+            Id = empregadoId,
+            Nome = "Usuário Teste",
+            Cpf = "52998224725",
+            PisPasep = "12345678901",
+            CnpjEmpregador = "12345678000195",
+            Latitude = latitude,
+            Longitude = longitude,
+            CercaVirtual = 10
+        };
+
+        var empregadoRepository = new EmpregadoRepositoryFake(empregado);
+        var marcacaoRepository = new MarcacaoRepositoryFake();
+        var service = new MarcacaoService(
+            marcacaoRepository,
+            empregadoRepository,
+            new PontoRegistroServiceFake());
+
+        var marcacao = new Marcacao
+        {
+            EmpregadoId = empregadoId,
+            Tipo = TipoMarcacao.Entrada,
+            Latitude = latitude,
+            Longitude = longitude
+        };
+
+        var registrada = await service.RegistrarAsync(marcacao);
+
+        Assert.NotEqual(Guid.Empty, registrada.Id);
+        Assert.Single(marcacaoRepository.Marcacoes);
     }
 
     [Fact]
@@ -72,8 +111,7 @@ public class MarcacaoServiceCercaVirtualTests
         var service = new MarcacaoService(
             marcacaoRepository,
             empregadoRepository,
-            new PontoRegistroServiceFake(),
-            new ConectividadeServiceFake());
+            new PontoRegistroServiceFake());
 
         var marcacao = new Marcacao
         {
@@ -128,6 +166,20 @@ public class MarcacaoServiceCercaVirtualTests
         public Task<IEnumerable<Marcacao>> ListarPorEmpregadoAsync(Guid empregadoId) =>
             Task.FromResult<IEnumerable<Marcacao>>(Marcacoes.Where(m => m.EmpregadoId == empregadoId));
 
+        public Task<Marcacao?> ObterUltimaMarcacaoDoDiaAsync(
+            Guid empregadoId,
+            DateTime dataReferencia,
+            Guid marcacaoIdIgnorar = default)
+        {
+            var ultima = Marcacoes
+                .Where(m => m.EmpregadoId == empregadoId
+                            && m.Id != marcacaoIdIgnorar
+                            && m.DataMarcacao.Date == dataReferencia.Date)
+                .MaxBy(m => m.DataMarcacao);
+
+            return Task.FromResult(ultima);
+        }
+
         public Task<IEnumerable<Marcacao>> ListarPorEmpregadoEPeriodoAsync(
             Guid empregadoId,
             DateTime dataInicio,
@@ -137,17 +189,10 @@ public class MarcacaoServiceCercaVirtualTests
                 && m.DataMarcacao.Date >= dataInicio.Date
                 && m.DataMarcacao.Date <= dataFim.Date));
 
-        public Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(
+        public Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(
             CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Marcacao>>(
+            Task.FromResult<List<Marcacao>>(
                 Marcacoes.Where(m => !m.SincronizadaComApi).ToList());
-    }
-
-    private sealed class ConectividadeServiceFake : IConectividadeService
-    {
-        public event EventHandler? ConectividadeAlterada;
-
-        public bool PossuiInternet() => true;
     }
 
     private sealed class PontoRegistroServiceFake : IPontoRegistroService

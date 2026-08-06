@@ -1,0 +1,14 @@
+﻿C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Application\AfdArquivoGeradorTests.cs
+C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Application\AfdIdentificacaoNormalizerTests.cs
+C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Application\EmpregadoServiceTests.cs
+C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Application\ExportacaoAfdValidatorTests.cs
+C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Application\ExportacaoArquivoServiceTests.cs
+C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Application\MarcacaoDataMarcacaoHelperTests.cs
+C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Application\MarcacaoServiceTests.cs
+C:\Projetos\dotnet\registrar-ponto\tests\api\RegistrarPonto.Api.Tests\Domain\EmpregadoMarcacaoEntityTests.cs
+C:\Users\renat\AppData\Local\Temp\cursor-sandbox-cache\158a3f8152c17bf219eb4016aad6b832\nuget\microsoft.net.test.sdk\17.12.0\build\netcoreapp3.1\Microsoft.NET.Test.Sdk.Program.cs
+C:\Users\renat\AppData\Local\Temp\cursor-sandbox-cache\158a3f8152c17bf219eb4016aad6b832\nuget\microsoft.testplatform.testhost\17.12.0\build\netcoreapp3.1\x64\testhost.exe
+C:\Users\renat\AppData\Local\Temp\cursor-sandbox-cache\158a3f8152c17bf219eb4016aad6b832\nuget\microsoft.testplatform.testhost\17.12.0\build\netcoreapp3.1\x64\testhost.dll
+C:\Users\renat\AppData\Local\Temp\cursor-sandbox-cache\158a3f8152c17bf219eb4016aad6b832\nuget\xunit.runner.visualstudio\2.8.2\build\net6.0\xunit.runner.visualstudio.testadapter.dll
+C:\Users\renat\AppData\Local\Temp\cursor-sandbox-cache\158a3f8152c17bf219eb4016aad6b832\nuget\xunit.runner.visualstudio\2.8.2\build\net6.0\xunit.runner.reporters.netcoreapp10.dll
+C:\Users\renat\AppData\Local\Temp\cursor-sandbox-cache\158a3f8152c17bf219eb4016aad6b832\nuget\xunit.runner.visualstudio\2.8.2\build\net6.0\xunit.runner.utility.netcoreapp10.dll

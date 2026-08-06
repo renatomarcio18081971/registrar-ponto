@@ -59,6 +59,33 @@ public sealed class MarcacaoRepository(AppDatabase database) : IMarcacaoReposito
     }
 
     /// <inheritdoc />
+    public async Task<Marcacao?> ObterUltimaMarcacaoDoDiaAsync(
+        Guid empregadoId,
+        DateTime dataReferencia,
+        Guid marcacaoIdIgnorar = default)
+    {
+        await database.InitializeAsync();
+
+        var empregadoIdText = empregadoId.ToString();
+        var inicio = dataReferencia.Date;
+        var fim = dataReferencia.Date.AddDays(1).AddTicks(-1);
+        var ignorarIdText = marcacaoIdIgnorar.ToString();
+
+        var records = await database.Connection
+            .Table<MarcacaoRecord>()
+            .Where(m => m.EmpregadoId == empregadoIdText
+                        && m.DataMarcacao >= inicio
+                        && m.DataMarcacao <= fim
+                        && m.Id != ignorarIdText)
+            .OrderByDescending(m => m.DataMarcacao)
+            .Take(1)
+            .ToListAsync();
+
+        var record = records.FirstOrDefault();
+        return record is null ? null : MarcacaoMapper.ToDomain(record);
+    }
+
+    /// <inheritdoc />
     public async Task<IEnumerable<Marcacao>> ListarPorEmpregadoEPeriodoAsync(
         Guid empregadoId,
         DateTime dataInicio,
@@ -82,7 +109,7 @@ public sealed class MarcacaoRepository(AppDatabase database) : IMarcacaoReposito
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Marcacao>> ListarPendentesSincronizacaoAsync(
+    public async Task<List<Marcacao>> ListarPendentesSincronizacaoAsync(
         CancellationToken cancellationToken = default)
     {
         await database.InitializeAsync();

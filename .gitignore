@@ -11,6 +11,8 @@ artifacts/
 
 # Assinatura Android (nunca versionar)
 assinatura/
+src/app/RegistrarPonto.App/Platforms/Android/Resources/raw/server.crt
+src/app/RegistrarPonto.App/Platforms/Android/Resources/raw/server
 
 # Temporários locais
 .tmp/
@@ -67,6 +69,13 @@ dist/
 launchSettings.json
 appsettings.json
 appsettings.*.json
+.env.docker
+.sonar-token
+
+# Certificados TLS locais do proxy Nginx
+docker/certs/*.crt
+docker/certs/*.key
+!docker/certs/.gitkeep
 
 # MAUI specific
 # Plataformas geram arquivos temporários que não precisam ir para o git

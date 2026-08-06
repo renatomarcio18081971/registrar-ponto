@@ -20,6 +20,9 @@ public static class InfrastructureServiceExtensions
         services.AddSingleton<IAppDatabaseInitializer>(sp => sp.GetRequiredService<AppDatabase>());
         services.AddSingleton<IEmpregadoRepository, EmpregadoRepository>();
         services.AddSingleton<IMarcacaoRepository, MarcacaoRepository>();
+        services.AddSingleton<IEmpregadoApiSincronizacaoService, EmpregadoApiSincronizacaoService>();
+
+        services.AddSingleton<IApiHttpMessageHandlerFactory, DefaultApiHttpMessageHandlerFactory>();
 
         services.Configure<ApiOptions>(configuration.GetSection(ApiOptions.SectionName));
         services.PostConfigure<ApiOptions>(options =>
@@ -34,10 +37,24 @@ public static class InfrastructureServiceExtensions
             }
         });
 
-        services.AddHttpClient<IAutenticacaoService, ApiAutenticacaoService>();
-        services.AddHttpClient<IPontoRegistroService, ApiPontoRegistroService>();
+        services.AddHttpClient<IAutenticacaoService, ApiAutenticacaoService>()
+            .ConfigureApiHttpHandler()
+            .ConfigureApiHttpTimeout();
+        services.AddHttpClient<IPontoRegistroService, ApiPontoRegistroService>()
+            .ConfigureApiHttpHandler()
+            .ConfigureApiHttpTimeout();
+        services.AddHttpClient<IApiDisponibilidadeService, ApiDisponibilidadeService>()
+            .ConfigureApiHttpHandler()
+            .ConfigureApiHttpTimeout();
 
         return services;
     }
+
+    private static IHttpClientBuilder ConfigureApiHttpHandler(this IHttpClientBuilder builder) =>
+        builder.ConfigurePrimaryHttpMessageHandler(sp =>
+            sp.GetRequiredService<IApiHttpMessageHandlerFactory>().Create());
+
+    private static IHttpClientBuilder ConfigureApiHttpTimeout(this IHttpClientBuilder builder) =>
+        builder.ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(15));
 }
 

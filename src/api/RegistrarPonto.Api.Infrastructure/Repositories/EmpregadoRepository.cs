@@ -3,6 +3,7 @@ using Dapper;
 using RegistrarPonto.Api.Application.Helpers;
 using RegistrarPonto.Api.Application.Interfaces;
 using RegistrarPonto.Api.Domain.Entities;
+using RegistrarPonto.Api.Infrastructure.Repositories.Sql;
 
 namespace RegistrarPonto.Api.Infrastructure.Repositories;
 
@@ -26,21 +27,9 @@ public sealed class EmpregadoRepository : IEmpregadoRepository
     {
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        var sql = """
+        var sql = $"""
             SELECT
-                id               AS Id,
-                nome             AS Nome,
-                cpf              AS Cpf,
-                pis_pasep        AS PisPasep,
-                cnpj_empregador  AS CnpjEmpregador,
-                data_cadastro    AS DataCadastro,
-                latitude         AS Latitude,
-                longitude        AS Longitude,
-                cerca_virtual    AS CercaVirtual,
-                device_id        AS DeviceId,
-                data_inclusao    AS DataInclusao,
-                data_exclusao    AS DataExclusao,
-                flag_exclusao    AS FlagExclusao
+                {EmpregadoSql.SelectColumns}
             FROM empregados
             WHERE id = @Id
             """;
@@ -65,21 +54,9 @@ public sealed class EmpregadoRepository : IEmpregadoRepository
     {
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        var sql = """
+        var sql = $"""
             SELECT
-                id               AS Id,
-                nome             AS Nome,
-                cpf              AS Cpf,
-                pis_pasep        AS PisPasep,
-                cnpj_empregador  AS CnpjEmpregador,
-                data_cadastro    AS DataCadastro,
-                latitude         AS Latitude,
-                longitude        AS Longitude,
-                cerca_virtual    AS CercaVirtual,
-                device_id        AS DeviceId,
-                data_inclusao    AS DataInclusao,
-                data_exclusao    AS DataExclusao,
-                flag_exclusao    AS FlagExclusao
+                {EmpregadoSql.SelectColumns}
             FROM empregados
             WHERE cpf = @Cpf
               AND cnpj_empregador = @Cnpj
@@ -108,21 +85,9 @@ public sealed class EmpregadoRepository : IEmpregadoRepository
 
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        const string sql = """
+        var sql = $"""
             SELECT
-                id               AS Id,
-                nome             AS Nome,
-                cpf              AS Cpf,
-                pis_pasep        AS PisPasep,
-                cnpj_empregador  AS CnpjEmpregador,
-                data_cadastro    AS DataCadastro,
-                latitude         AS Latitude,
-                longitude        AS Longitude,
-                cerca_virtual    AS CercaVirtual,
-                device_id        AS DeviceId,
-                data_inclusao    AS DataInclusao,
-                data_exclusao    AS DataExclusao,
-                flag_exclusao    AS FlagExclusao
+                {EmpregadoSql.SelectColumns}
             FROM empregados
             WHERE cpf = @Cpf
               AND cnpj_empregador = @Cnpj
@@ -139,27 +104,15 @@ public sealed class EmpregadoRepository : IEmpregadoRepository
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Empregado>> ListarAtivosPorCnpjAsync(
+    public async Task<List<Empregado>> ListarAtivosPorCnpjAsync(
         string cnpj,
         CancellationToken cancellationToken = default)
     {
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        const string sql = """
+        var sql = $"""
             SELECT
-                id               AS Id,
-                nome             AS Nome,
-                cpf              AS Cpf,
-                pis_pasep        AS PisPasep,
-                cnpj_empregador  AS CnpjEmpregador,
-                data_cadastro    AS DataCadastro,
-                latitude         AS Latitude,
-                longitude        AS Longitude,
-                cerca_virtual    AS CercaVirtual,
-                device_id        AS DeviceId,
-                data_inclusao    AS DataInclusao,
-                data_exclusao    AS DataExclusao,
-                flag_exclusao    AS FlagExclusao
+                {EmpregadoSql.SelectColumns}
             FROM empregados
             WHERE cnpj_empregador = @Cnpj
               AND flag_exclusao = 0

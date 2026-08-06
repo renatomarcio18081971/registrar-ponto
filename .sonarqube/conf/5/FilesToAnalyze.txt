@@ -1,0 +1,14 @@
+﻿C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiAutenticacaoService.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiDisponibilidadeService.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiHttpClientConfigurator.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiHttpResponseHelper.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiLocalSslPolicy.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiPontoRegistroService.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiUrlResolver.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\DependencyInjection\InfrastructureServiceExtensions.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Persistence\AppDatabase.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Persistence\Mappers\EntityMappers.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Persistence\Records\EmpregadoRecord.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Persistence\Records\MarcacaoRecord.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Repositories\EmpregadoRepository.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Repositories\MarcacaoRepository.cs

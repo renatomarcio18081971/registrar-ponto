@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RegistrarPonto.Api.Application.Helpers;
+using RegistrarPonto.Api.Application.Interfaces;
 using RegistrarPonto.Api.Configuration;
 
 namespace RegistrarPonto.Api.Services;
@@ -11,7 +12,7 @@ namespace RegistrarPonto.Api.Services;
 /// <summary>
 /// Geração e validação de tokens JWT.
 /// </summary>
-public sealed class JwtTokenService
+public sealed class JwtTokenService : IGeradorTokenJwt
 {
     private readonly JwtSettings _settings;
 

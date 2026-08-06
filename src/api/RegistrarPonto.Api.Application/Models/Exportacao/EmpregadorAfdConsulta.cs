@@ -5,9 +5,9 @@ namespace RegistrarPonto.Api.Application.Models.Exportacao;
 /// </summary>
 public sealed class EmpregadorAfdConsulta
 {
-    public long Nsr { get; init; }
+    public long Nsr { get; set; }
 
-    public string Cnpj { get; init; } = string.Empty;
+    public string Cnpj { get; set; } = string.Empty;
 
-    public string RazaoSocial { get; init; } = string.Empty;
+    public string RazaoSocial { get; set; } = string.Empty;
 }

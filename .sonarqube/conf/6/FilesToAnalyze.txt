@@ -1,0 +1,8 @@
+﻿C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\Data\MySqlConnectionFactory.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\DependencyInjection\ApiInfrastructureServiceExtensions.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\Repositories\EmpregadoRepository.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\Repositories\ExportacaoArquivoRepository.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\Repositories\MarcacaoRepository.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\Repositories\Sql\EmpregadoSql.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\Repositories\Sql\ExportacaoArquivoSql.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Infrastructure\Repositories\Sql\MarcacaoSql.cs

@@ -8,9 +8,6 @@ namespace RegistrarPonto.Api.Application.Interfaces;
 public interface IExportacaoArquivoService
 {
     Task<ExportarArquivoAfdResult> ExportarArquivoAfdAsync(
-        string? cpf,
-        string? cnpj,
-        DateTime? dataInicial,
-        DateTime? dataFinal,
+        ExportarArquivoAfdRequest request,
         CancellationToken cancellationToken = default);
 }

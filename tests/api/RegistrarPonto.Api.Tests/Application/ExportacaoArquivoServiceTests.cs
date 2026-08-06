@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.Extensions.Logging.Abstractions;
+using RegistrarPonto.Api.Application.DTOs.Exportacao;
 using RegistrarPonto.Api.Application.Interfaces;
 using RegistrarPonto.Api.Application.Mappings;
 using RegistrarPonto.Api.Application.Models.Exportacao;
@@ -28,11 +29,7 @@ public sealed class ExportacaoArquivoServiceTests
         var service = CriarService(new FakeExportacaoArquivoRepository([], EmpregadorPadrao));
 
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
-            service.ExportarArquivoAfdAsync(
-                Cpf,
-                Cnpj,
-                new DateTime(2026, 6, 1),
-                new DateTime(2026, 6, 30)));
+            service.ExportarArquivoAfdAsync(CriarRequestPadrao()));
 
         Assert.Contains("Nenhuma marcação encontrada", ex.Message);
     }
@@ -43,11 +40,7 @@ public sealed class ExportacaoArquivoServiceTests
         var service = CriarService(new FakeExportacaoArquivoRepository([], null));
 
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
-            service.ExportarArquivoAfdAsync(
-                Cpf,
-                Cnpj,
-                new DateTime(2026, 6, 1),
-                new DateTime(2026, 6, 30)));
+            service.ExportarArquivoAfdAsync(CriarRequestPadrao()));
 
         Assert.Contains("Empregador não encontrado", ex.Message);
     }
@@ -71,11 +64,7 @@ public sealed class ExportacaoArquivoServiceTests
 
         var service = CriarService(new FakeExportacaoArquivoRepository(consultas, EmpregadorPadrao));
 
-        var resultado = await service.ExportarArquivoAfdAsync(
-            Cpf,
-            Cnpj,
-            new DateTime(2026, 6, 1),
-            new DateTime(2026, 6, 30));
+        var resultado = await service.ExportarArquivoAfdAsync(CriarRequestPadrao());
 
         Assert.Equal("AFD_12345678000199_20260601_20260630.txt", resultado.NomeArquivo);
         Assert.Equal(1, resultado.QuantidadeRegistros);
@@ -88,10 +77,25 @@ public sealed class ExportacaoArquivoServiceTests
         var service = CriarService(new FakeExportacaoArquivoRepository([], EmpregadorPadrao));
 
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
-            service.ExportarArquivoAfdAsync(Cpf, Cnpj, null, new DateTime(2026, 6, 30)));
+            service.ExportarArquivoAfdAsync(new ExportarArquivoAfdRequest
+            {
+                Cpf = Cpf,
+                Cnpj = Cnpj,
+                DataInicial = null,
+                DataFinal = new DateTime(2026, 6, 30)
+            }));
 
         Assert.Contains("dataInicial", ex.Message);
     }
+
+    private static ExportarArquivoAfdRequest CriarRequestPadrao() =>
+        new()
+        {
+            Cpf = Cpf,
+            Cnpj = Cnpj,
+            DataInicial = new DateTime(2026, 6, 1),
+            DataFinal = new DateTime(2026, 6, 30)
+        };
 
     private static ExportacaoArquivoService CriarService(IExportacaoArquivoRepository repository)
     {
@@ -107,7 +111,7 @@ public sealed class ExportacaoArquivoServiceTests
     }
 
     private sealed class FakeExportacaoArquivoRepository(
-        IReadOnlyList<MarcacaoAfdConsulta> consultas,
+        List<MarcacaoAfdConsulta> consultas,
         EmpregadorAfdConsulta? empregador) : IExportacaoArquivoRepository
     {
         public Task<EmpregadorAfdConsulta?> ObterEmpregadorParaAfdAsync(
@@ -115,11 +119,8 @@ public sealed class ExportacaoArquivoServiceTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(empregador);
 
-        public Task<IReadOnlyList<MarcacaoAfdConsulta>> ListarMarcacoesParaAfdAsync(
-            string cpf,
-            string cnpj,
-            DateTime dataInicial,
-            DateTime dataFinal,
+        public Task<List<MarcacaoAfdConsulta>> ListarMarcacoesParaAfdAsync(
+            ExportacaoAfdFiltro filtro,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(consultas);
     }

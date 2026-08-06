@@ -1,9 +1,11 @@
 ﻿using System.Data;
 using Dapper;
 using MySqlConnector;
+using RegistrarPonto.Api.Application.Helpers;
 using RegistrarPonto.Api.Application.Interfaces;
 using RegistrarPonto.Api.Domain.Entities;
 using RegistrarPonto.Api.Domain.Enums;
+using RegistrarPonto.Api.Infrastructure.Repositories.Sql;
 
 namespace RegistrarPonto.Api.Infrastructure.Repositories;
 
@@ -26,19 +28,9 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
     {
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        const string sql = """
+        var sql = $"""
             SELECT
-                id              AS Id,
-                nsr             AS Nsr,
-                empregado_id      AS EmpregadoId,
-                tipo            AS Tipo,
-                data_marcacao   AS DataMarcacao,
-                latitude        AS Latitude,
-                longitude       AS Longitude,
-                observacao      AS Observacao,
-                data_inclusao   AS DataInclusao,
-                data_exclusao   AS DataExclusao,
-                flag_exclusao   AS FlagExclusao
+                {MarcacaoSql.SelectColumns}
             FROM marcacoes
             WHERE id = @Id
             LIMIT 1;
@@ -51,25 +43,15 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Marcacao>> ListarAtivasPorEmpregadoAsync(
+    public async Task<List<Marcacao>> ListarAtivasPorEmpregadoAsync(
         Guid empregadoId,
         CancellationToken cancellationToken = default)
     {
         using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        const string sql = """
+        var sql = $"""
             SELECT
-                id              AS Id,
-                nsr             AS Nsr,
-                empregado_id      AS EmpregadoId,
-                tipo            AS Tipo,
-                data_marcacao   AS DataMarcacao,
-                latitude        AS Latitude,
-                longitude       AS Longitude,
-                observacao      AS Observacao,
-                data_inclusao   AS DataInclusao,
-                data_exclusao   AS DataExclusao,
-                flag_exclusao   AS FlagExclusao
+                {MarcacaoSql.SelectColumns}
             FROM marcacoes
             WHERE empregado_id = @EmpregadoId
               AND flag_exclusao = 0
@@ -94,7 +76,7 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
                 (id, empregado_id, tipo, data_marcacao, latitude, longitude, observacao,
                  data_inclusao, data_exclusao, flag_exclusao)
             VALUES
-                (@Id, @EmpregadoId, @Tipo, NOW(), @Latitude, @Longitude, @Observacao,
+                (@Id, @EmpregadoId, @Tipo, COALESCE(@DataMarcacao, NOW()), @Latitude, @Longitude, @Observacao,
                  NOW(), NULL, 0);
             """;
 
@@ -108,6 +90,9 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
                         Id = marcacao.Id.ToString(),
                         EmpregadoId = marcacao.EmpregadoId.ToString(),
                         Tipo = (int)marcacao.Tipo,
+                        DataMarcacao = marcacao.DataMarcacao == default
+                            ? (DateTime?)null
+                            : MarcacaoDataMarcacaoHelper.Normalizar(marcacao.DataMarcacao),
                         marcacao.Latitude,
                         marcacao.Longitude,
                         marcacao.Observacao
@@ -133,15 +118,61 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
 
         marcacao.Nsr = registroInserido.Nsr;
         marcacao.DataMarcacao = registroInserido.DataMarcacao;
-        marcacao.DataInclusao = marcacao.DataMarcacao;
         return marcacao;
+    }
+
+    /// <inheritdoc />
+    public async Task<Marcacao> ReativarAsync(
+        Guid id,
+        Guid empregadoId,
+        TipoMarcacao tipo,
+        double latitude,
+        double longitude,
+        DateTime? dataMarcacao,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        const string sqlUpdate = """
+            UPDATE marcacoes
+            SET empregado_id = @EmpregadoId,
+                tipo = @Tipo,
+                latitude = @Latitude,
+                longitude = @Longitude,
+                data_marcacao = COALESCE(@DataMarcacao, NOW()),
+                observacao = '',
+                data_exclusao = NULL,
+                flag_exclusao = 0
+            WHERE id = @Id;
+            """;
+
+        await connection.ExecuteAsync(
+            new CommandDefinition(
+                sqlUpdate,
+                new
+                {
+                    Id = id.ToString(),
+                    EmpregadoId = empregadoId.ToString(),
+                    Tipo = (int)tipo,
+                    latitude,
+                    longitude,
+                    DataMarcacao = dataMarcacao is null
+                        ? (DateTime?)null
+                        : MarcacaoDataMarcacaoHelper.Normalizar(dataMarcacao.Value)
+                },
+                cancellationToken: cancellationToken));
+
+        var reativada = await ObterPorIdAsync(id, cancellationToken)
+            ?? throw new InvalidOperationException("Marcação não encontrada após reativação.");
+
+        return reativada;
     }
 
     private static Marcacao MapearParaDominio(MarcacaoRecord registro) => new()
     {
-        Id = registro.Id,  // No need to parse
+        Id = registro.Id,
         Nsr = registro.Nsr,
-        EmpregadoId = registro.EmpregadoId,  // No need to parse
+        EmpregadoId = registro.EmpregadoId,
         Tipo = (TipoMarcacao)registro.Tipo,
         DataMarcacao = registro.DataMarcacao,
         Latitude = registro.Latitude,
@@ -154,24 +185,24 @@ public sealed class MarcacaoRepository : IMarcacaoRepository
 
     private sealed class MarcacaoRecord
     {
-        public Guid Id { get; init; }  // Changed from string
-        public long Nsr { get; init; }
-        public Guid EmpregadoId { get; init; }  // Changed from string
-        public int Tipo { get; init; }
-        public DateTime DataMarcacao { get; init; }
-        public double Latitude { get; init; }
-        public double Longitude { get; init; }
-        public string Observacao { get; init; } = string.Empty;
-        public DateTime DataInclusao { get; init; }
-        public DateTime? DataExclusao { get; init; }
-        public bool FlagExclusao { get; init; }
+        public Guid Id { get; set; }
+        public long Nsr { get; set; }
+        public Guid EmpregadoId { get; set; }
+        public int Tipo { get; set; }
+        public DateTime DataMarcacao { get; set; }
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+        public string Observacao { get; set; } = string.Empty;
+        public DateTime DataInclusao { get; set; }
+        public DateTime? DataExclusao { get; set; }
+        public bool FlagExclusao { get; set; }
     }
 
     private sealed class MarcacaoInseridaRecord
     {
-        public long Nsr { get; init; }
+        public long Nsr { get; set; }
 
-        public DateTime DataMarcacao { get; init; }
+        public DateTime DataMarcacao { get; set; }
     }
 }
 

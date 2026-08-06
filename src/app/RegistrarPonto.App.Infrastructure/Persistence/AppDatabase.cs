@@ -71,7 +71,7 @@ public sealed class AppDatabase : IAppDatabaseInitializer
             await _connection.ExecuteAsync("ALTER TABLE Usuario RENAME TO Empregado;");
         }
 
-        if (await ColunaExisteAsync("Marcacao", "usuario_id") && !await ColunaExisteAsync("Marcacao", "empregado_id"))
+        if (await ColunaExisteMarcacaoAsync("usuario_id") && !await ColunaExisteMarcacaoAsync("empregado_id"))
         {
             await _connection.ExecuteAsync("ALTER TABLE Marcacao RENAME COLUMN usuario_id TO empregado_id;");
         }
@@ -82,16 +82,38 @@ public sealed class AppDatabase : IAppDatabaseInitializer
     /// </summary>
     private async Task MigrarEmpregadoAsync()
     {
-        await AdicionarColunaSeNecessarioAsync("Empregado", "latitude", "REAL NOT NULL DEFAULT 0");
-        await AdicionarColunaSeNecessarioAsync("Empregado", "longitude", "REAL NOT NULL DEFAULT 0");
-        await AdicionarColunaSeNecessarioAsync("Empregado", "cerca_virtual", "INTEGER NOT NULL DEFAULT 0");
-        await AdicionarColunaSeNecessarioAsync("Empregado", "device_id", "TEXT NOT NULL DEFAULT ''");
-        await AdicionarColunaSeNecessarioAsync("Empregado", "modo_offline_exclusivo", "INTEGER NOT NULL DEFAULT 0");
+        if (!await ColunaExisteEmpregadoAsync("latitude"))
+        {
+            await _connection.ExecuteAsync("ALTER TABLE Empregado ADD COLUMN latitude REAL NOT NULL DEFAULT 0;");
+        }
+
+        if (!await ColunaExisteEmpregadoAsync("longitude"))
+        {
+            await _connection.ExecuteAsync("ALTER TABLE Empregado ADD COLUMN longitude REAL NOT NULL DEFAULT 0;");
+        }
+
+        if (!await ColunaExisteEmpregadoAsync("cerca_virtual"))
+        {
+            await _connection.ExecuteAsync("ALTER TABLE Empregado ADD COLUMN cerca_virtual INTEGER NOT NULL DEFAULT 0;");
+        }
+
+        if (!await ColunaExisteEmpregadoAsync("device_id"))
+        {
+            await _connection.ExecuteAsync("ALTER TABLE Empregado ADD COLUMN device_id TEXT NOT NULL DEFAULT '';");
+        }
+
+        if (!await ColunaExisteEmpregadoAsync("modo_offline_exclusivo"))
+        {
+            await _connection.ExecuteAsync("ALTER TABLE Empregado ADD COLUMN modo_offline_exclusivo INTEGER NOT NULL DEFAULT 0;");
+        }
     }
 
     private async Task MigrarMarcacaoAsync()
     {
-        await AdicionarColunaSeNecessarioAsync("Marcacao", "sincronizada_api", "INTEGER NOT NULL DEFAULT 1");
+        if (!await ColunaExisteMarcacaoAsync("sincronizada_api"))
+        {
+            await _connection.ExecuteAsync("ALTER TABLE Marcacao ADD COLUMN sincronizada_api INTEGER NOT NULL DEFAULT 1;");
+        }
     }
 
     private async Task<bool> TabelaExisteAsync(string tabela)
@@ -103,20 +125,16 @@ public sealed class AppDatabase : IAppDatabaseInitializer
         return result > 0;
     }
 
-    private async Task<bool> ColunaExisteAsync(string tabela, string coluna)
+    private async Task<bool> ColunaExisteEmpregadoAsync(string coluna)
     {
-        var colunas = await _connection.QueryAsync<ColunaInfo>($"PRAGMA table_info({tabela});");
+        var colunas = await _connection.QueryAsync<ColunaInfo>("PRAGMA table_info(Empregado);");
         return colunas.Any(c => string.Equals(c.Name, coluna, StringComparison.OrdinalIgnoreCase));
     }
 
-    private async Task AdicionarColunaSeNecessarioAsync(string tabela, string coluna, string definicao)
+    private async Task<bool> ColunaExisteMarcacaoAsync(string coluna)
     {
-        if (await ColunaExisteAsync(tabela, coluna))
-        {
-            return;
-        }
-
-        await _connection.ExecuteAsync($"ALTER TABLE {tabela} ADD COLUMN {coluna} {definicao};");
+        var colunas = await _connection.QueryAsync<ColunaInfo>("PRAGMA table_info(Marcacao);");
+        return colunas.Any(c => string.Equals(c.Name, coluna, StringComparison.OrdinalIgnoreCase));
     }
 
     private sealed class ColunaInfo

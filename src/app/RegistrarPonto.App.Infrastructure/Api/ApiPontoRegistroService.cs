@@ -8,6 +8,7 @@ using RegistrarPonto.Application.Configuration;
 using RegistrarPonto.Application.Exceptions;
 using RegistrarPonto.Application.Models.Api;
 using RegistrarPonto.Application.Services;
+using RegistrarPonto.Application.Validation;
 using RegistrarPonto.Domain.Entities;
 
 namespace RegistrarPonto.Infrastructure.Api;
@@ -36,11 +37,7 @@ public sealed class ApiPontoRegistroService : IPontoRegistroService
         _autenticacaoService = autenticacaoService;
         _tokenStore = tokenStore;
 
-        var baseUrl = string.IsNullOrWhiteSpace(apiOptions.Value.BaseUrl)
-            ? ApiUrlResolver.ObterBaseUrlPadrao()
-            : apiOptions.Value.BaseUrl;
-
-        _httpClient.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+        ApiHttpClientConfigurator.ConfigurarBaseAddress(_httpClient, apiOptions);
     }
 
     public async Task<DateTime> RegistrarAsync(
@@ -57,6 +54,7 @@ public sealed class ApiPontoRegistroService : IPontoRegistroService
         {
             id = marcacao.Id,
             tipoMarcacao = (int)marcacao.Tipo,
+            dataMarcacao = MarcacaoDataMarcacaoHelper.ParaEnvioApi(marcacao.DataMarcacao),
             dadosMarcacao = new
             {
                 latitude = marcacao.Latitude,

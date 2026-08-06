@@ -7,12 +7,12 @@ namespace RegistrarPonto.Contracts.Sync;
 /// </summary>
 public sealed class MarcacaoSyncDto
 {
-    public Guid Id { get; init; }
-    public Guid EmpregadoId { get; init; }
-    public TipoMarcacaoSync Tipo { get; init; }
-    public DateTime DataMarcacao { get; init; }
-    public double Latitude { get; init; }
-    public double Longitude { get; init; }
-    public Guid DeviceId { get; init; }
+    public Guid Id { get; set; }
+    public Guid EmpregadoId { get; set; }
+    public TipoMarcacaoSync Tipo { get; set; }
+    public DateTime DataMarcacao { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public Guid DeviceId { get; set; }
 }
 

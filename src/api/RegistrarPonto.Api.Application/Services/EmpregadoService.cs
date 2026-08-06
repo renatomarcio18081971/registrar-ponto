@@ -12,33 +12,30 @@ namespace RegistrarPonto.Api.Application.Services;
 public sealed class EmpregadoService : IEmpregadoService
 {
     private readonly IEmpregadoRepository _empregadoRepository;
+    private readonly IGeradorTokenJwt _geradorTokenJwt;
 
-    public EmpregadoService(IEmpregadoRepository empregadoRepository)
+    public EmpregadoService(
+        IEmpregadoRepository empregadoRepository,
+        IGeradorTokenJwt geradorTokenJwt)
     {
         _empregadoRepository = empregadoRepository;
+        _geradorTokenJwt = geradorTokenJwt;
     }
 
     /// <inheritdoc />
     public async Task<AtivarEmpregadoResponse> AtivarAsync(
-        string id,
-        string nome,
-        string cpf,
-        string pisPasep,
-        string cnpj,
-        double latitude,
-        double longitude,
-        int cercaVirtual,
-        string deviceId,
-        Func<string, string, Guid, string> gerarToken,
+        AtivarEmpregadoRequest request,
         CancellationToken cancellationToken = default)
     {
-        var idNormalizado = IdentificadorNormalizer.Normalizar(id);
-        var nomeNormalizado = NormalizarNome(nome);
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var pisPasepNormalizado = NormalizarPisPasep(pisPasep);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
-        var deviceIdNormalizado = NormalizarDeviceId(deviceId);
-        var cercaVirtualNormalizada = NormalizarCercaVirtual(cercaVirtual);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var idNormalizado = IdentificadorNormalizer.Normalizar(request.Id.ToString());
+        var nomeNormalizado = NormalizarNome(request.Nome);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(request.Cpf);
+        var pisPasepNormalizado = NormalizarPisPasep(request.PisPasep);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(request.Cnpj);
+        var deviceIdNormalizado = NormalizarDeviceId(request.DeviceId.ToString());
+        var cercaVirtualNormalizada = NormalizarCercaVirtual(request.CercaVirtual);
 
         var existentePorId = await _empregadoRepository.ObterPorIdAsync(
             idNormalizado,
@@ -47,16 +44,17 @@ public sealed class EmpregadoService : IEmpregadoService
 
         if (existentePorId is not null)
         {
-            if (!EmpregadoCorresponde(
-                    existentePorId,
-                    nomeNormalizado,
-                    cpfNormalizado,
-                    pisPasepNormalizado,
-                    cnpjNormalizado,
-                    latitude,
-                    longitude,
-                    cercaVirtualNormalizada,
-                    deviceIdNormalizado))
+            var dadosAtivacao = new DadosAtivacaoEmpregado(
+                nomeNormalizado,
+                cpfNormalizado,
+                pisPasepNormalizado,
+                cnpjNormalizado,
+                request.Latitude,
+                request.Longitude,
+                cercaVirtualNormalizada,
+                deviceIdNormalizado);
+
+            if (IdentidadeConflita(existentePorId, dadosAtivacao))
             {
                 throw new IdentificadorConflitanteException();
             }
@@ -66,13 +64,21 @@ public sealed class EmpregadoService : IEmpregadoService
                 throw new EmpregadoJaCadastradoException(cpfNormalizado, cnpjNormalizado);
             }
 
+            if (!EmpregadoCorresponde(existentePorId, dadosAtivacao))
+            {
+                AtualizarEmpregado(existentePorId, dadosAtivacao);
+                await _empregadoRepository.AtualizarAsync(existentePorId, cancellationToken);
+
+                return CriarRespostaAtivacao(
+                    existentePorId.Id,
+                    "Perfil atualizado na API.",
+                    dadosAtivacao);
+            }
+
             return CriarRespostaAtivacao(
                 existentePorId.Id,
                 "Usuário já estava ativado.",
-                gerarToken,
-                cpfNormalizado,
-                cnpjNormalizado,
-                deviceIdNormalizado);
+                dadosAtivacao);
         }
 
         var existentePorDocumentos = await _empregadoRepository.ObterPorCpfCnpjAsync(
@@ -87,17 +93,27 @@ public sealed class EmpregadoService : IEmpregadoService
         }
 
         var agora = DateTime.UtcNow;
+        var dadosNovoEmpregado = new DadosAtivacaoEmpregado(
+            nomeNormalizado,
+            cpfNormalizado,
+            pisPasepNormalizado,
+            cnpjNormalizado,
+            request.Latitude,
+            request.Longitude,
+            cercaVirtualNormalizada,
+            deviceIdNormalizado);
+
         var empregado = new Empregado
         {
             Id = idNormalizado,
-            Nome = nomeNormalizado,
-            Cpf = cpfNormalizado,
-            PisPasep = pisPasepNormalizado,
-            CnpjEmpregador = cnpjNormalizado,
-            Latitude = latitude,
-            Longitude = longitude,
-            CercaVirtual = cercaVirtualNormalizada,
-            DeviceId = deviceIdNormalizado,
+            Nome = dadosNovoEmpregado.Nome,
+            Cpf = dadosNovoEmpregado.Cpf,
+            PisPasep = dadosNovoEmpregado.PisPasep,
+            CnpjEmpregador = dadosNovoEmpregado.Cnpj,
+            Latitude = dadosNovoEmpregado.Latitude,
+            Longitude = dadosNovoEmpregado.Longitude,
+            CercaVirtual = dadosNovoEmpregado.CercaVirtual,
+            DeviceId = dadosNovoEmpregado.DeviceId,
             DataCadastro = agora,
             DataInclusao = agora,
             FlagExclusao = false
@@ -108,23 +124,19 @@ public sealed class EmpregadoService : IEmpregadoService
         return CriarRespostaAtivacao(
             empregado.Id,
             "Usuário ativado com sucesso.",
-            gerarToken,
-            cpfNormalizado,
-            cnpjNormalizado,
-            deviceIdNormalizado);
+            dadosNovoEmpregado);
     }
 
     /// <inheritdoc />
     public async Task<RenovarTokenResponse> RenovarTokenAsync(
-        string cpf,
-        string cnpj,
-        string deviceId,
-        Func<string, string, Guid, string> gerarToken,
+        RenovarTokenRequest request,
         CancellationToken cancellationToken = default)
     {
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
-        var deviceIdNormalizado = NormalizarDeviceId(deviceId);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(request.Cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(request.Cnpj);
+        var deviceIdNormalizado = NormalizarDeviceId(request.DeviceId.ToString());
 
         var empregado = await _empregadoRepository.ObterAtivoPorCredenciaisAsync(
             cpfNormalizado,
@@ -137,16 +149,16 @@ public sealed class EmpregadoService : IEmpregadoService
         {
             EmpregadoId = empregado.Id,
             Mensagem = "Token renovado com sucesso.",
-            Token = gerarToken(cpfNormalizado, cnpjNormalizado, deviceIdNormalizado)
+            Token = _geradorTokenJwt.GerarToken(cpfNormalizado, cnpjNormalizado, deviceIdNormalizado)
         };
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<EmpregadoResumoDto>> ListarPorCnpjAsync(
+    public async Task<List<EmpregadoResumoDto>> ListarPorCnpjAsync(
         string cnpj,
         CancellationToken cancellationToken = default)
     {
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
         var empregados = await _empregadoRepository.ListarAtivosPorCnpjAsync(cnpjNormalizado, cancellationToken);
 
         return empregados
@@ -164,8 +176,8 @@ public sealed class EmpregadoService : IEmpregadoService
         string cpf,
         CancellationToken cancellationToken = default)
     {
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
@@ -212,28 +224,6 @@ public sealed class EmpregadoService : IEmpregadoService
         return cercaVirtual;
     }
 
-    private static string NormalizarCpf(string cpf)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cpf);
-        if (digitos.Length != 11)
-        {
-            throw new DomainException("CPF inválido.");
-        }
-
-        return digitos;
-    }
-
-    private static string NormalizarCnpj(string cnpj)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cnpj);
-        if (digitos.Length != 14)
-        {
-            throw new DomainException("CNPJ inválido.");
-        }
-
-        return digitos;
-    }
-
     private static Guid NormalizarDeviceId(string deviceId)
     {
         if (string.IsNullOrWhiteSpace(deviceId)
@@ -246,36 +236,47 @@ public sealed class EmpregadoService : IEmpregadoService
         return guid;
     }
 
-    private static bool EmpregadoCorresponde(
-        Empregado empregado,
-        string nome,
-        string cpf,
-        string pisPasep,
-        string cnpj,
-        double latitude,
-        double longitude,
-        int cercaVirtual,
-        Guid deviceId) =>
-        empregado.Nome == nome
-        && empregado.Cpf == cpf
-        && empregado.PisPasep == pisPasep
-        && empregado.CnpjEmpregador == cnpj
-        && empregado.Latitude == latitude
-        && empregado.Longitude == longitude
-        && empregado.CercaVirtual == cercaVirtual
-        && empregado.DeviceId == deviceId;
+    private readonly record struct DadosAtivacaoEmpregado(
+        string Nome,
+        string Cpf,
+        string PisPasep,
+        string Cnpj,
+        double Latitude,
+        double Longitude,
+        int CercaVirtual,
+        Guid DeviceId);
 
-    private static AtivarEmpregadoResponse CriarRespostaAtivacao(
+    private static bool IdentidadeConflita(Empregado empregado, DadosAtivacaoEmpregado dados) =>
+        empregado.Cpf != dados.Cpf
+        || empregado.PisPasep != dados.PisPasep
+        || empregado.CnpjEmpregador != dados.Cnpj;
+
+    private static void AtualizarEmpregado(Empregado empregado, DadosAtivacaoEmpregado dados)
+    {
+        empregado.Nome = dados.Nome;
+        empregado.Latitude = dados.Latitude;
+        empregado.Longitude = dados.Longitude;
+        empregado.CercaVirtual = dados.CercaVirtual;
+        empregado.DeviceId = dados.DeviceId;
+    }
+
+    private static bool EmpregadoCorresponde(Empregado empregado, DadosAtivacaoEmpregado dados) =>
+        empregado.Nome == dados.Nome
+        && empregado.Cpf == dados.Cpf
+        && empregado.PisPasep == dados.PisPasep
+        && empregado.CnpjEmpregador == dados.Cnpj
+        && CoordenadaComparacaoHelper.SaoEquivalentes(empregado.Latitude, dados.Latitude)
+        && CoordenadaComparacaoHelper.SaoEquivalentes(empregado.Longitude, dados.Longitude)
+        && empregado.CercaVirtual == dados.CercaVirtual
+        && empregado.DeviceId == dados.DeviceId;
+
+    private AtivarEmpregadoResponse CriarRespostaAtivacao(
         Guid empregadoId,
         string mensagem,
-        Func<string, string, Guid, string> gerarToken,
-        string cpf,
-        string cnpj,
-        Guid deviceId) => new()
+        DadosAtivacaoEmpregado dados) => new()
     {
         EmpregadoId = empregadoId,
         Mensagem = mensagem,
-        Token = gerarToken(cpf, cnpj, deviceId)
+        Token = _geradorTokenJwt.GerarToken(dados.Cpf, dados.Cnpj, dados.DeviceId)
     };
 }
-

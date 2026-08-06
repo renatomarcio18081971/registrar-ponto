@@ -1,0 +1,10 @@
+﻿C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Common\EntidadeAuditada.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Common\EntityBase.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Entities\Empregado.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Entities\Marcacao.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Enums\TipoMarcacao.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Exceptions\CredenciaisInvalidasException.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Exceptions\DomainException.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Exceptions\EmpregadoJaCadastradoException.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Exceptions\EmpregadoNaoEncontradoException.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api.Domain\Exceptions\IdentificadorConflitanteException.cs

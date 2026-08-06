@@ -42,7 +42,31 @@ public sealed class MarcacaoServiceTests
     }
 
     [Fact]
-    public async Task RegistrarAsync_persiste_marcacao_com_id_do_app()
+    public async Task RegistrarAsync_persiste_marcacao_com_data_informada_pelo_app()
+    {
+        var empregadoId = Guid.NewGuid();
+        var dataMarcacao = new DateTime(2026, 6, 23, 10, 0, 0, DateTimeKind.Unspecified);
+
+        var empregadoRepository = new FakeEmpregadoRepository(new Empregado
+        {
+            Id = empregadoId,
+            Cpf = Cpf,
+            CnpjEmpregador = Cnpj
+        });
+        var marcacaoRepository = new FakeMarcacaoRepository(DateTime.UtcNow);
+        var service = new MarcacaoService(empregadoRepository, marcacaoRepository);
+
+        var resposta = await service.RegistrarAsync(CriarRequest(MarcacaoId, dataMarcacao), Cpf, Cnpj);
+
+        Assert.Equal(MarcacaoId, resposta.MarcacaoId);
+        Assert.Single(marcacaoRepository.Marcacoes);
+        Assert.Equal(MarcacaoId, marcacaoRepository.Marcacoes[0].Id);
+        Assert.Equal(dataMarcacao, resposta.DataMarcacao);
+        Assert.Equal(dataMarcacao, marcacaoRepository.Marcacoes[0].DataMarcacao);
+    }
+
+    [Fact]
+    public async Task RegistrarAsync_usa_data_do_servidor_quando_data_nao_for_informada()
     {
         var empregadoId = Guid.NewGuid();
         var dataServidor = new DateTime(2026, 6, 23, 9, 15, 0, DateTimeKind.Utc);
@@ -59,8 +83,6 @@ public sealed class MarcacaoServiceTests
         var resposta = await service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj);
 
         Assert.Equal(MarcacaoId, resposta.MarcacaoId);
-        Assert.Single(marcacaoRepository.Marcacoes);
-        Assert.Equal(MarcacaoId, marcacaoRepository.Marcacoes[0].Id);
         Assert.Equal(dataServidor, resposta.DataMarcacao);
     }
 
@@ -98,6 +120,35 @@ public sealed class MarcacaoServiceTests
     }
 
     [Fact]
+    public async Task RegistrarAsync_reativa_marcacao_excluida_logicamente()
+    {
+        var empregadoId = Guid.NewGuid();
+        var empregadoRepository = new FakeEmpregadoRepository(new Empregado
+        {
+            Id = empregadoId,
+            Cpf = Cpf,
+            CnpjEmpregador = Cnpj
+        });
+        var marcacaoRepository = new FakeMarcacaoRepository(DateTime.UtcNow);
+        marcacaoRepository.Marcacoes.Add(new Marcacao
+        {
+            Id = MarcacaoId,
+            EmpregadoId = empregadoId,
+            Tipo = TipoMarcacao.Entrada,
+            Latitude = -23.5,
+            Longitude = -46.6,
+            FlagExclusao = true
+        });
+
+        var service = new MarcacaoService(empregadoRepository, marcacaoRepository);
+        var resposta = await service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj);
+
+        Assert.Equal(MarcacaoId, resposta.MarcacaoId);
+        Assert.Equal("Marcação reativada com sucesso.", resposta.Mensagem);
+        Assert.False(marcacaoRepository.Marcacoes[0].FlagExclusao);
+    }
+
+    [Fact]
     public async Task RegistrarAsync_lanca_quando_id_existe_com_dados_diferentes()
     {
         var empregadoId = Guid.NewGuid();
@@ -119,23 +170,30 @@ public sealed class MarcacaoServiceTests
 
         await Assert.ThrowsAsync<IdentificadorConflitanteException>(
             () => service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj));
+
+        Assert.Single(marcacaoRepository.Marcacoes);
+        Assert.Equal(TipoMarcacao.SaidaFinal, marcacaoRepository.Marcacoes[0].Tipo);
     }
 
     [Fact]
     public async Task RegistrarAsync_lanca_quando_empregado_nao_existe()
     {
+        var marcacaoRepository = new FakeMarcacaoRepository(DateTime.UtcNow);
         var service = new MarcacaoService(
             new FakeEmpregadoRepository(),
-            new FakeMarcacaoRepository(DateTime.UtcNow));
+            marcacaoRepository);
 
         await Assert.ThrowsAsync<EmpregadoNaoEncontradoException>(
             () => service.RegistrarAsync(CriarRequest(MarcacaoId), Cpf, Cnpj));
+
+        Assert.Empty(marcacaoRepository.Marcacoes);
     }
 
-    private static RegistrarMarcacaoRequest CriarRequest(Guid id) => new()
+    private static RegistrarMarcacaoRequest CriarRequest(Guid id, DateTime? dataMarcacao = null) => new()
     {
         Id = id,
         TipoMarcacao = TipoMarcacao.Entrada,
+        DataMarcacao = dataMarcacao,
         DadosMarcacao = new DadosMarcacaoDto
         {
             Latitude = -23.5,
@@ -187,10 +245,10 @@ public sealed class MarcacaoServiceTests
             CancellationToken cancellationToken = default)
             => Task.FromResult<Empregado?>(null);
 
-        public Task<IReadOnlyList<Empregado>> ListarAtivosPorCnpjAsync(
+        public Task<List<Empregado>> ListarAtivosPorCnpjAsync(
             string cnpj,
             CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Empregado>>([]);
+            => Task.FromResult<List<Empregado>>([]);
 
         public Task InserirAsync(Empregado empregado, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
@@ -228,11 +286,11 @@ public sealed class MarcacaoServiceTests
             return Task.FromResult(marcacao);
         }
 
-        public Task<IReadOnlyList<Marcacao>> ListarAtivasPorEmpregadoAsync(
+        public Task<List<Marcacao>> ListarAtivasPorEmpregadoAsync(
             Guid empregadoId,
             CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<Marcacao> marcacoes = Marcacoes
+            List<Marcacao> marcacoes = Marcacoes
                 .Where(m => m.EmpregadoId == empregadoId && !m.FlagExclusao)
                 .ToList();
 
@@ -243,9 +301,29 @@ public sealed class MarcacaoServiceTests
             Marcacao marcacao,
             CancellationToken cancellationToken = default)
         {
-            marcacao.DataMarcacao = _dataServidor;
+            marcacao.DataMarcacao = marcacao.DataMarcacao == default ? _dataServidor : marcacao.DataMarcacao;
             marcacao.DataInclusao = _dataServidor;
             Marcacoes.Add(marcacao);
+            return Task.FromResult(marcacao);
+        }
+
+        public Task<Marcacao> ReativarAsync(
+            Guid id,
+            Guid empregadoId,
+            TipoMarcacao tipo,
+            double latitude,
+            double longitude,
+            DateTime? dataMarcacao,
+            CancellationToken cancellationToken = default)
+        {
+            var marcacao = Marcacoes.First(m => m.Id == id);
+            marcacao.EmpregadoId = empregadoId;
+            marcacao.Tipo = tipo;
+            marcacao.Latitude = latitude;
+            marcacao.Longitude = longitude;
+            marcacao.DataMarcacao = dataMarcacao ?? _dataServidor;
+            marcacao.FlagExclusao = false;
+            marcacao.DataExclusao = null;
             return Task.FromResult(marcacao);
         }
     }

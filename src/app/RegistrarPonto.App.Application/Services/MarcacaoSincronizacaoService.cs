@@ -12,7 +12,8 @@ public sealed class MarcacaoSincronizacaoService(
     IMarcacaoRepository marcacaoRepository,
     IEmpregadoRepository empregadoRepository,
     IPontoRegistroService pontoRegistroService,
-    IConectividadeService conectividadeService) : IMarcacaoSincronizacaoService
+    IConectividadeService conectividadeService,
+    IEmpregadoApiSincronizacaoService empregadoApiSincronizacaoService) : IMarcacaoSincronizacaoService
 {
     public async Task<int> SincronizarPendentesAsync(CancellationToken cancellationToken = default)
     {
@@ -20,6 +21,8 @@ public sealed class MarcacaoSincronizacaoService(
         {
             return 0;
         }
+
+        await empregadoApiSincronizacaoService.GarantirEmpregadoNaApiAsync(cancellationToken);
 
         var pendentes = await marcacaoRepository.ListarPendentesSincronizacaoAsync(cancellationToken);
         var sincronizadas = 0;
@@ -34,8 +37,7 @@ public sealed class MarcacaoSincronizacaoService(
 
             try
             {
-                var dataServidor = await pontoRegistroService.RegistrarAsync(empregado, marcacao, cancellationToken);
-                marcacao.DataMarcacao = dataServidor;
+                await pontoRegistroService.RegistrarAsync(empregado, marcacao, cancellationToken);
                 marcacao.SincronizadaComApi = true;
                 await marcacaoRepository.AtualizarAsync(marcacao);
                 sincronizadas++;

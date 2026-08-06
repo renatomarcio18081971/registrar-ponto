@@ -23,13 +23,13 @@ public sealed class MarcacaoService : IMarcacaoService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<MarcacaoDiaDto>> ListarPorCpfCnpjAsync(
+    public async Task<List<MarcacaoDiaDto>> ListarPorCpfCnpjAsync(
         string cpf,
         string cnpj,
         CancellationToken cancellationToken = default)
     {
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
@@ -54,8 +54,8 @@ public sealed class MarcacaoService : IMarcacaoService
         CancellationToken cancellationToken = default)
     {
         var dados = request.DadosMarcacao;
-        var cpfNormalizado = NormalizarCpf(cpf);
-        var cnpjNormalizado = NormalizarCnpj(cnpj);
+        var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
+        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
@@ -73,17 +73,36 @@ public sealed class MarcacaoService : IMarcacaoService
         var existentePorId = await _marcacaoRepository.ObterPorIdAsync(marcacaoId, cancellationToken);
         if (existentePorId is not null)
         {
-            if (!MarcacaoCorresponde(existentePorId, empregado.Id, request))
+            if (existentePorId.FlagExclusao)
             {
-                throw new IdentificadorConflitanteException();
+                var reativada = await _marcacaoRepository.ReativarAsync(
+                    marcacaoId,
+                    empregado.Id,
+                    request.TipoMarcacao,
+                    dados.Latitude,
+                    dados.Longitude,
+                    request.DataMarcacao,
+                    cancellationToken);
+
+                return new RegistrarMarcacaoResponse
+                {
+                    MarcacaoId = reativada.Id,
+                    DataMarcacao = reativada.DataMarcacao,
+                    Mensagem = "Marcação reativada com sucesso."
+                };
             }
 
-            return new RegistrarMarcacaoResponse
+            if (MarcacaoEssencialCorresponde(existentePorId, empregado.Id, request))
             {
-                MarcacaoId = existentePorId.Id,
-                DataMarcacao = existentePorId.DataMarcacao,
-                Mensagem = "Marcação já estava registrada."
-            };
+                return new RegistrarMarcacaoResponse
+                {
+                    MarcacaoId = existentePorId.Id,
+                    DataMarcacao = existentePorId.DataMarcacao,
+                    Mensagem = "Marcação já estava registrada."
+                };
+            }
+
+            throw new IdentificadorConflitanteException();
         }
 
         var marcacao = new Marcacao
@@ -98,6 +117,13 @@ public sealed class MarcacaoService : IMarcacaoService
             FlagExclusao = false
         };
 
+        if (request.DataMarcacao is { } dataMarcacaoInformada)
+        {
+            var dataMarcacaoNormalizada = MarcacaoDataMarcacaoHelper.Normalizar(dataMarcacaoInformada);
+            ValidarDataMarcacaoInformada(dataMarcacaoNormalizada);
+            marcacao.DataMarcacao = dataMarcacaoNormalizada;
+        }
+
         var registrada = await _marcacaoRepository.InserirComDataServidorAsync(marcacao, cancellationToken);
 
         return new RegistrarMarcacaoResponse
@@ -108,15 +134,29 @@ public sealed class MarcacaoService : IMarcacaoService
         };
     }
 
-    private static bool MarcacaoCorresponde(
+    private static bool MarcacaoEssencialCorresponde(
         Marcacao marcacao,
         Guid empregadoId,
         RegistrarMarcacaoRequest request) =>
         marcacao.EmpregadoId == empregadoId
         && marcacao.Tipo == request.TipoMarcacao
-        && marcacao.Latitude == request.DadosMarcacao.Latitude
-        && marcacao.Longitude == request.DadosMarcacao.Longitude
+        && CoordenadaComparacaoHelper.SaoEquivalentes(marcacao.Latitude, request.DadosMarcacao.Latitude)
+        && CoordenadaComparacaoHelper.SaoEquivalentes(marcacao.Longitude, request.DadosMarcacao.Longitude)
         && !marcacao.FlagExclusao;
+
+    private static void ValidarDataMarcacaoInformada(DateTime dataMarcacao)
+    {
+        if (dataMarcacao == default)
+        {
+            throw new DomainException("Data/hora da marcação é inválida.");
+        }
+
+        var limiteFuturo = DateTime.Now.AddMinutes(5);
+        if (dataMarcacao > limiteFuturo)
+        {
+            throw new DomainException("Data/hora da marcação não pode estar no futuro.");
+        }
+    }
 
     private static MarcacaoDiaDto CriarMarcacaoDiaDto(IGrouping<DateTime, Marcacao> grupoDia)
     {
@@ -151,28 +191,6 @@ public sealed class MarcacaoService : IMarcacaoService
         return marcacao is null
             ? string.Empty
             : marcacao.DataMarcacao.ToString("HH:mm", CultureInfo.InvariantCulture);
-    }
-
-    private static string NormalizarCpf(string cpf)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cpf);
-        if (digitos.Length != 11)
-        {
-            throw new DomainException("CPF inválido.");
-        }
-
-        return digitos;
-    }
-
-    private static string NormalizarCnpj(string cnpj)
-    {
-        var digitos = DocumentoNormalizer.SomenteDigitos(cnpj);
-        if (digitos.Length != 14)
-        {
-            throw new DomainException("CNPJ inválido.");
-        }
-
-        return digitos;
     }
 }
 
