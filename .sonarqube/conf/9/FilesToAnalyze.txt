@@ -9,6 +9,7 @@ C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\Controllers\InfoCo
 C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\Controllers\MarcacaoController.cs
 C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\DependencyInjection\AuthorizationServiceExtensions.cs
 C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\DependencyInjection\CorsServiceExtensions.cs
+C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\DependencyInjection\ForwardedHeadersServiceExtensions.cs
 C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\DependencyInjection\JwtServiceExtensions.cs
 C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\DependencyInjection\SwaggerServiceExtensions.cs
 C:\Projetos\dotnet\registrar-ponto\src\api\RegistrarPonto.Api\Middleware\DomainExceptionMiddleware.cs

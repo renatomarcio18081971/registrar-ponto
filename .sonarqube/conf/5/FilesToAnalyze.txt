@@ -2,6 +2,7 @@
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiDisponibilidadeService.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiHttpClientConfigurator.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiHttpResponseHelper.cs
+C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiLocalSslPolicy.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiPontoRegistroService.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\Api\ApiUrlResolver.cs
 C:\Projetos\dotnet\registrar-ponto\src\app\RegistrarPonto.App.Infrastructure\DependencyInjection\InfrastructureServiceExtensions.cs

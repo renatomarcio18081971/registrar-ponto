@@ -88,7 +88,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             empregadoRepository,
             new PontoRegistroServiceFake(dataServidor),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new ConectividadeServiceFake { PossuiInternetResult = true },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -109,7 +110,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             new EmpregadoRepositoryFake(empregado),
             new PontoRegistroServiceFake(),
-            new ConectividadeServiceFake { PossuiInternetResult = false });
+            new ConectividadeServiceFake { PossuiInternetResult = false },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -150,7 +152,8 @@ public class MarcacaoServiceSincronizacaoTests
             marcacaoRepository,
             new EmpregadoRepositoryFake(empregado),
             new PontoRegistroServiceFake(new DateTime(2026, 6, 23, 12, 30, 0)),
-            new ConectividadeServiceFake { PossuiInternetResult = true });
+            new ConectividadeServiceFake { PossuiInternetResult = true },
+            new EmpregadoApiSincronizacaoServiceFake());
 
         var sincronizadas = await sincronizacao.SincronizarPendentesAsync();
 
@@ -264,6 +267,12 @@ public class MarcacaoServiceSincronizacaoTests
                 Marcacoes.Where(m => !m.SincronizadaComApi).OrderBy(m => m.DataMarcacao).ToList());
     }
 
+    private sealed class EmpregadoApiSincronizacaoServiceFake : IEmpregadoApiSincronizacaoService
+    {
+        public Task GarantirEmpregadoNaApiAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
+
     private sealed class ConectividadeServiceFake : IConectividadeService
     {
         public event EventHandler? ConectividadeAlterada
@@ -274,7 +283,11 @@ public class MarcacaoServiceSincronizacaoTests
 
         public bool PossuiInternetResult { get; set; } = true;
 
+        public bool PossuiRedeLocalParaApiResult { get; set; } = true;
+
         public bool PossuiInternet() => PossuiInternetResult;
+
+        public bool PossuiRedeLocalParaApi() => PossuiRedeLocalParaApiResult;
     }
 
     private sealed class PontoRegistroServiceFake : IPontoRegistroService

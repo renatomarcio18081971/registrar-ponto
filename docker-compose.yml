@@ -5,8 +5,8 @@ services:
       dockerfile: src/api/RegistrarPonto.Api/Dockerfile
     container_name: registrarponto-api
     restart: unless-stopped
-    ports:
-      - "9080:8080"
+    expose:
+      - "8080"
     env_file:
       - .env.docker
     environment:
@@ -20,6 +20,18 @@ services:
       timeout: 5s
       retries: 3
       start_period: 25s
+    networks:
+      - apps-gateway
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.registrarponto.rule=Host(`nexustime.cyberconsultoria.com.br`)"
+      - "traefik.http.routers.registrarponto.entrypoints=websecure"
+      - "traefik.http.routers.registrarponto.tls.certresolver=myresolver"
+      - "traefik.http.services.registrarponto.loadbalancer.server.port=8080"
+
+networks:
+  apps-gateway:
+    external: true
 
 volumes:
   api_logs:

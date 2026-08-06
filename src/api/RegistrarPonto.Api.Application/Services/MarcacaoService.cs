@@ -73,17 +73,36 @@ public sealed class MarcacaoService : IMarcacaoService
         var existentePorId = await _marcacaoRepository.ObterPorIdAsync(marcacaoId, cancellationToken);
         if (existentePorId is not null)
         {
-            if (!MarcacaoCorresponde(existentePorId, empregado.Id, request))
+            if (existentePorId.FlagExclusao)
             {
-                throw new IdentificadorConflitanteException();
+                var reativada = await _marcacaoRepository.ReativarAsync(
+                    marcacaoId,
+                    empregado.Id,
+                    request.TipoMarcacao,
+                    dados.Latitude,
+                    dados.Longitude,
+                    request.DataMarcacao,
+                    cancellationToken);
+
+                return new RegistrarMarcacaoResponse
+                {
+                    MarcacaoId = reativada.Id,
+                    DataMarcacao = reativada.DataMarcacao,
+                    Mensagem = "Marcação reativada com sucesso."
+                };
             }
 
-            return new RegistrarMarcacaoResponse
+            if (MarcacaoEssencialCorresponde(existentePorId, empregado.Id, request))
             {
-                MarcacaoId = existentePorId.Id,
-                DataMarcacao = existentePorId.DataMarcacao,
-                Mensagem = "Marcação já estava registrada."
-            };
+                return new RegistrarMarcacaoResponse
+                {
+                    MarcacaoId = existentePorId.Id,
+                    DataMarcacao = existentePorId.DataMarcacao,
+                    Mensagem = "Marcação já estava registrada."
+                };
+            }
+
+            throw new IdentificadorConflitanteException();
         }
 
         var marcacao = new Marcacao
@@ -115,7 +134,7 @@ public sealed class MarcacaoService : IMarcacaoService
         };
     }
 
-    private static bool MarcacaoCorresponde(
+    private static bool MarcacaoEssencialCorresponde(
         Marcacao marcacao,
         Guid empregadoId,
         RegistrarMarcacaoRequest request) =>
@@ -123,19 +142,7 @@ public sealed class MarcacaoService : IMarcacaoService
         && marcacao.Tipo == request.TipoMarcacao
         && CoordenadaComparacaoHelper.SaoEquivalentes(marcacao.Latitude, request.DadosMarcacao.Latitude)
         && CoordenadaComparacaoHelper.SaoEquivalentes(marcacao.Longitude, request.DadosMarcacao.Longitude)
-        && DataMarcacaoCorresponde(marcacao.DataMarcacao, request.DataMarcacao)
         && !marcacao.FlagExclusao;
-
-    private static bool DataMarcacaoCorresponde(DateTime dataExistente, DateTime? dataInformada)
-    {
-        if (dataInformada is null)
-        {
-            return true;
-        }
-
-        return MarcacaoDataMarcacaoHelper.Normalizar(dataExistente)
-            == MarcacaoDataMarcacaoHelper.Normalizar(dataInformada.Value);
-    }
 
     private static void ValidarDataMarcacaoInformada(DateTime dataMarcacao)
     {

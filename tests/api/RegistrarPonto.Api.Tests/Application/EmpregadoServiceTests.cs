@@ -52,16 +52,33 @@ public sealed class EmpregadoServiceTests
     }
 
     [Fact]
-    public async Task AtivarAsync_lanca_quando_id_existe_com_dados_diferentes()
+    public async Task AtivarAsync_atualiza_perfil_quando_mesmo_id_tem_device_diferente()
+    {
+        var repository = new FakeEmpregadoRepository(CriarEmpregadoAtivo());
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token-atualizado"));
+        var novoDeviceId = Guid.Parse("b2c3d4e5-f6a7-8901-bcde-f12345678901");
+
+        var resposta = await service.AtivarAsync(CriarRequestAtivacao(deviceId: novoDeviceId));
+
+        Assert.Equal(EmpregadoId, resposta.EmpregadoId);
+        Assert.Equal("Perfil atualizado na API.", resposta.Mensagem);
+        Assert.Equal("token-atualizado", resposta.Token);
+        Assert.Equal(novoDeviceId, repository.Empregados[0].DeviceId);
+    }
+
+    [Fact]
+    public async Task AtivarAsync_lanca_quando_id_existe_com_identidade_diferente()
     {
         var repository = new FakeEmpregadoRepository(CriarEmpregadoAtivo());
         var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token"));
 
-        await Assert.ThrowsAsync<IdentificadorConflitanteException>(() => service.AtivarAsync(
-            CriarRequestAtivacao(deviceId: Guid.Parse("b2c3d4e5-f6a7-8901-bcde-f12345678901"))));
+        var request = CriarRequestAtivacao();
+        request.Cpf = "52998224725";
+
+        await Assert.ThrowsAsync<IdentificadorConflitanteException>(() => service.AtivarAsync(request));
 
         Assert.Single(repository.Empregados);
-        Assert.Equal(EmpregadoId, repository.Empregados[0].Id);
+        Assert.Equal(Cpf, repository.Empregados[0].Cpf);
     }
 
     [Fact]
