@@ -39,6 +39,21 @@ public sealed class EmpregadoServiceTests
     }
 
     [Fact]
+    public async Task AtivarAsync_aceita_cpf_como_documento_do_empregador()
+    {
+        const string cpfEmpregador = "52998224725";
+        var repository = new FakeEmpregadoRepository();
+        var service = new EmpregadoService(repository, new FakeGeradorTokenJwt((_, _, _) => "token-cpf"));
+        var request = CriarRequestAtivacao();
+        request.Cnpj = cpfEmpregador;
+
+        var resposta = await service.AtivarAsync(request);
+
+        Assert.Equal(EmpregadoId, resposta.EmpregadoId);
+        Assert.Equal(cpfEmpregador, repository.Empregados[0].CnpjEmpregador);
+    }
+
+    [Fact]
     public async Task AtivarAsync_e_idempotente_quando_mesmo_id_e_dados_sao_reenviados()
     {
         var repository = new FakeEmpregadoRepository(CriarEmpregadoAtivo());
