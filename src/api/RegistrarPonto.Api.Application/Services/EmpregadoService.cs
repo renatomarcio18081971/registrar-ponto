@@ -33,7 +33,7 @@ public sealed class EmpregadoService : IEmpregadoService
         var nomeNormalizado = NormalizarNome(request.Nome);
         var cpfNormalizado = DocumentoValidator.NormalizarCpf(request.Cpf);
         var pisPasepNormalizado = NormalizarPisPasep(request.PisPasep);
-        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(request.Cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarDocumentoEmpregador(request.Cnpj);
         var deviceIdNormalizado = NormalizarDeviceId(request.DeviceId.ToString());
         var cercaVirtualNormalizada = NormalizarCercaVirtual(request.CercaVirtual);
 
@@ -135,7 +135,7 @@ public sealed class EmpregadoService : IEmpregadoService
         ArgumentNullException.ThrowIfNull(request);
 
         var cpfNormalizado = DocumentoValidator.NormalizarCpf(request.Cpf);
-        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(request.Cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarDocumentoEmpregador(request.Cnpj);
         var deviceIdNormalizado = NormalizarDeviceId(request.DeviceId.ToString());
 
         var empregado = await _empregadoRepository.ObterAtivoPorCredenciaisAsync(
@@ -158,7 +158,7 @@ public sealed class EmpregadoService : IEmpregadoService
         string cnpj,
         CancellationToken cancellationToken = default)
     {
-        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarDocumentoEmpregador(cnpj);
         var empregados = await _empregadoRepository.ListarAtivosPorCnpjAsync(cnpjNormalizado, cancellationToken);
 
         return empregados
@@ -177,7 +177,7 @@ public sealed class EmpregadoService : IEmpregadoService
         CancellationToken cancellationToken = default)
     {
         var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
-        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarDocumentoEmpregador(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,

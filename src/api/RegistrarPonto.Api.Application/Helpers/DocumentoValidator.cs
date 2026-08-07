@@ -28,4 +28,18 @@ public static class DocumentoValidator
 
         return digitos;
     }
+
+    /// <summary>
+    /// Normaliza o documento do empregador aceitando CPF (11) ou CNPJ (14).
+    /// </summary>
+    public static string NormalizarDocumentoEmpregador(string documento)
+    {
+        var digitos = DocumentoNormalizer.SomenteDigitos(documento);
+        if (digitos.Length is not (11 or 14))
+        {
+            throw new DomainException("CPF/CNPJ inválido.");
+        }
+
+        return digitos;
+    }
 }
