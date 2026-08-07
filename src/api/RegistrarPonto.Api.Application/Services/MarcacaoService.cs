@@ -29,7 +29,7 @@ public sealed class MarcacaoService : IMarcacaoService
         CancellationToken cancellationToken = default)
     {
         var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
-        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarDocumentoEmpregador(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
@@ -55,7 +55,7 @@ public sealed class MarcacaoService : IMarcacaoService
     {
         var dados = request.DadosMarcacao;
         var cpfNormalizado = DocumentoValidator.NormalizarCpf(cpf);
-        var cnpjNormalizado = DocumentoValidator.NormalizarCnpj(cnpj);
+        var cnpjNormalizado = DocumentoValidator.NormalizarDocumentoEmpregador(cnpj);
 
         var empregado = await _empregadoRepository.ObterPorCpfCnpjAsync(
             cpfNormalizado,
